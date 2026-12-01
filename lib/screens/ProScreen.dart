@@ -89,9 +89,7 @@ class _ProScreenState extends State<ProScreen> {
                   subtitle: Text(
                     proInfoPat.isPro ? tr('screen.pro.powered') : tr('screen.pro.not_powered'),
                   ),
-                  onTap: () {
-                    defaultToast(context, tr('screen.pro.click_pat_to_change'));
-                  },
+                  onTap: openPat,
                 ),
               ),
             ],
@@ -192,33 +190,7 @@ class _ProScreenState extends State<ProScreen> {
         ));
       }
       widgets.add(ListTile(
-        onTap: () async {
-          print(jsonEncode(proInfoPat));
-          var choose = await chooseMapDialog<int>(
-            context,
-            {
-              tr('screen.pro.update_pat_status'): 2,
-              tr('screen.pro.bind_to_account'): 3,
-              tr('screen.pro.change_pat_key'): 1,
-              tr('screen.pro.clear_pat_info'): 4,
-            },
-            tr('app.please_select'),
-          );
-          switch (choose) {
-            case 1:
-              addPatAccount();
-              break;
-            case 2:
-              reloadPatAccount();
-              break;
-            case 3:
-              bindThisAccount();
-              break;
-            case 4:
-              clearPat();
-              break;
-          }
-        },
+        onTap: openPat,
         title: Text(tr('screen.pro.pat_membership')),
         subtitle: Text.rich(TextSpan(children: [
           TextSpan(text: text),
@@ -227,9 +199,7 @@ class _ProScreenState extends State<ProScreen> {
       ));
     } else {
       widgets.add(ListTile(
-        onTap: () {
-          addPatAccount();
-        },
+        onTap: openPat,
         title: Text(tr('screen.pro.pat_membership')),
         subtitle: Text(tr('screen.pro.click_to_bind')),
       ));
@@ -237,14 +207,48 @@ class _ProScreenState extends State<ProScreen> {
     return widgets;
   }
 
-  void addPatAccount() async {
-    print(jsonEncode(proInfoPat));
-    String? key = await inputString(context, tr('screen.pro.enter_auth_code'));
-    if (key != null) {
-      await Navigator.of(context)
-          .push(mixRoute(builder: (BuildContext context) {
-        return AccessKeyReplaceScreen(accessKey: key);
-      }));
+  Future<void> openPat() async {
+    if (proInfoPat.accessKey.isEmpty) {
+      await addPatAccount();
+      return;
+    }
+    final choose = await chooseMapDialog<int>(
+      context,
+      {
+        tr('screen.pro.update_pat_status'): 2,
+        tr('screen.pro.bind_to_account'): 3,
+        tr('screen.pro.change_pat_key'): 1,
+        tr('screen.pro.clear_pat_info'): 4,
+      },
+      tr('app.please_select'),
+    );
+    switch (choose) {
+      case 1:
+        await addPatAccount();
+        break;
+      case 2:
+        await reloadPatAccount();
+        break;
+      case 3:
+        await bindThisAccount();
+        break;
+      case 4:
+        await clearPat();
+        break;
+    }
+  }
+
+  Future<void> addPatAccount() async {
+    final key = (await inputString(context, tr('screen.pro.enter_auth_code')))?.trim();
+    if (key == null || key.isEmpty || !mounted) {
+      return;
+    }
+    await Navigator.of(context).push(mixRoute(builder: (BuildContext context) {
+      return AccessKeyReplaceScreen(accessKey: key);
+    }));
+    await reloadIsPro();
+    if (mounted) {
+      setState(() {});
     }
   }
 

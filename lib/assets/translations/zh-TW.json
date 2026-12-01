@@ -872,6 +872,9 @@
     "pkz_reader": {
       "reading_downloaded_comic": "您閱讀的是下載漫畫"
     },
+    "access_key_replace": {
+      "title": "更換PAT賬戶"
+    },
     "pro": {
       "title": "發電中心",
       "power_center": "發電中心",

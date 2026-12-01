@@ -872,6 +872,9 @@
     "pkz_reader": {
       "reading_downloaded_comic": "다운로드한 만화를 읽고 있습니다"
     },
+    "access_key_replace": {
+      "title": "PAT 계정 변경"
+    },
     "pro": {
       "title": "파워 센터",
       "power_center": "파워 센터",

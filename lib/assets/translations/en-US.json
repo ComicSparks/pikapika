@@ -872,6 +872,9 @@
     "pkz_reader": {
       "reading_downloaded_comic": "You are reading a downloaded comic"
     },
+    "access_key_replace": {
+      "title": "Replace PAT account"
+    },
     "pro": {
       "title": "Power Center",
       "power_center": "Power Center",
