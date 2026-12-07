@@ -2,7 +2,7 @@ name: pikapika
 description: A cross platform comic client.
 publish_to: 'none'
 
-version: 1.8.28+51
+version: 1.8.29+52
 
 environment:
   sdk: ^3.10.3
