@@ -1,6 +1,5 @@
 
   fonts:
-  - family: Roboto
+  - family: Noto Sans CJK
     fonts:
-      - asset: fonts/Roboto.ttf
-
+      - asset: fonts/NotoSansCJK-Regular.otf

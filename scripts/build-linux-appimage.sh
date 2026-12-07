@@ -26,6 +26,43 @@ case "$(uname -m)" in
     ;;
 esac
 
+FONT_FAMILY="Noto Sans CJK"
+FONT_FILE="fonts/NotoSansCJK-Regular.otf"
+FONT_URL="https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/08_NotoSansCJKsc.zip"
+PUBSPEC_BACKUP="$(mktemp)"
+THEMES_BACKUP="$(mktemp)"
+cp pubspec.yaml "$PUBSPEC_BACKUP"
+cp lib/basic/config/Themes.dart "$THEMES_BACKUP"
+cleanup_linux_font() {
+  cp "$PUBSPEC_BACKUP" pubspec.yaml
+  cp "$THEMES_BACKUP" lib/basic/config/Themes.dart
+  rm -f "$PUBSPEC_BACKUP" "$THEMES_BACKUP"
+}
+trap cleanup_linux_font EXIT
+
+mkdir -p fonts
+if [[ ! -f "$FONT_FILE" ]]; then
+  font_zip="$(mktemp)"
+  curl -L --fail --retry 3 -o "$font_zip" "$FONT_URL"
+  unzip -jo "$font_zip" "NotoSansCJKsc-Regular.otf" -d fonts
+  rm -f "$font_zip"
+  mv fonts/NotoSansCJKsc-Regular.otf "$FONT_FILE"
+fi
+
+cat ci/linux_font.yaml >>pubspec.yaml
+python3 - "$FONT_FAMILY" <<'PY'
+from pathlib import Path
+import sys
+family = sys.argv[1]
+path = Path("lib/basic/config/Themes.dart")
+text = path.read_text()
+old = "    fontFamily: _fontFamily.isEmpty ? null : _fontFamily.first,"
+new = f'    fontFamily: _fontFamily.isEmpty ? "{family}" : _fontFamily.first,'
+if old not in text:
+    raise SystemExit("Themes.dart fontFamily line not found")
+path.write_text(text.replace(old, new, 1))
+PY
+
 flutter build linux --release
 
 rm -rf build/AppDir

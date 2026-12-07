@@ -48,3 +48,6 @@ app.*.map.json
 .fvm/
 # proj
 tmp/
+# Linux AppImage 构建时下载的内置字体
+/fonts/
+
