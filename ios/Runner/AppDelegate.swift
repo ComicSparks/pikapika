@@ -15,19 +15,24 @@ import UIKit
     supportPath = NSSearchPathForDirectoriesInDomains(.applicationSupportDirectory, .userDomainMask, true)[0]
     migrateLegacyDocuments(from: documentsPath, to: supportPath)
 
+    // Dart main() 在引擎启动时就会调用 dataLocal。iOS 14 的 storyboard 会在
+    // super.application 里面同步跑引擎，通道必须先挂上，否则这个调用一直等不到回调。
+    if let controller = window?.rootViewController as? FlutterViewController {
+      registerPlatformChannel(binaryMessenger: controller.binaryMessenger)
+    }
+
     GeneratedPluginRegistrant.register(with: self)
     let ok = super.application(application, didFinishLaunchingWithOptions: launchOptions)
-    registerPlatformChannel()
+    if platformChannel == nil, let registrar = self.registrar(forPlugin: "PikapikaPlatform") {
+      registerPlatformChannel(binaryMessenger: registrar.messenger())
+    }
     return ok
   }
 
-  private func registerPlatformChannel() {
-    guard let registrar = self.registrar(forPlugin: "PikapikaPlatform") else {
-      return
-    }
+  private func registerPlatformChannel(binaryMessenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
       name: "pikapika/platform",
-      binaryMessenger: registrar.messenger()
+      binaryMessenger: binaryMessenger
     )
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else {
