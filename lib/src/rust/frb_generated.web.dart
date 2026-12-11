@@ -21,6 +21,7 @@ import 'api/settings.dart';
 import 'api/simple.dart';
 import 'api/system.dart';
 import 'api/transfer.dart';
+import 'api/upscale.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'db/dto.dart';
@@ -164,11 +165,15 @@ import 'pro/dto.dart';
 
 @protected List<PkzVolume> dco_decode_list_pkz_volume(dynamic raw);
 
+@protected List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
+
 @protected Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
 @protected List<(String,String)> dco_decode_list_record_string_string(dynamic raw);
 
 @protected List<RemoteImageInfo> dco_decode_list_remote_image_info(dynamic raw);
+
+@protected List<UpscaleGpu> dco_decode_list_upscale_gpu(dynamic raw);
 
 @protected List<ViewLog> dco_decode_list_view_log(dynamic raw);
 
@@ -224,9 +229,15 @@ import 'pro/dto.dart';
 
 @protected ResetPasswordResult dco_decode_reset_password_result(dynamic raw);
 
+@protected int dco_decode_u_32(dynamic raw);
+
 @protected int dco_decode_u_8(dynamic raw);
 
 @protected void dco_decode_unit(dynamic raw);
+
+@protected UpscaleGpu dco_decode_upscale_gpu(dynamic raw);
+
+@protected UpscaleRgbaOut dco_decode_upscale_rgba_out(dynamic raw);
 
 @protected UserProfile dco_decode_user_profile(dynamic raw);
 
@@ -352,11 +363,15 @@ import 'pro/dto.dart';
 
 @protected List<PkzVolume> sse_decode_list_pkz_volume(SseDeserializer deserializer);
 
+@protected List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
+
 @protected Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
 @protected List<(String,String)> sse_decode_list_record_string_string(SseDeserializer deserializer);
 
 @protected List<RemoteImageInfo> sse_decode_list_remote_image_info(SseDeserializer deserializer);
+
+@protected List<UpscaleGpu> sse_decode_list_upscale_gpu(SseDeserializer deserializer);
 
 @protected List<ViewLog> sse_decode_list_view_log(SseDeserializer deserializer);
 
@@ -412,9 +427,15 @@ import 'pro/dto.dart';
 
 @protected ResetPasswordResult sse_decode_reset_password_result(SseDeserializer deserializer);
 
+@protected int sse_decode_u_32(SseDeserializer deserializer);
+
 @protected int sse_decode_u_8(SseDeserializer deserializer);
 
 @protected void sse_decode_unit(SseDeserializer deserializer);
+
+@protected UpscaleGpu sse_decode_upscale_gpu(SseDeserializer deserializer);
+
+@protected UpscaleRgbaOut sse_decode_upscale_rgba_out(SseDeserializer deserializer);
 
 @protected UserProfile sse_decode_user_profile(SseDeserializer deserializer);
 
@@ -542,11 +563,15 @@ import 'pro/dto.dart';
 
 @protected void sse_encode_list_pkz_volume(List<PkzVolume> self, SseSerializer serializer);
 
+@protected void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
+
 @protected void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
 
 @protected void sse_encode_list_record_string_string(List<(String,String)> self, SseSerializer serializer);
 
 @protected void sse_encode_list_remote_image_info(List<RemoteImageInfo> self, SseSerializer serializer);
+
+@protected void sse_encode_list_upscale_gpu(List<UpscaleGpu> self, SseSerializer serializer);
 
 @protected void sse_encode_list_view_log(List<ViewLog> self, SseSerializer serializer);
 
@@ -602,9 +627,15 @@ import 'pro/dto.dart';
 
 @protected void sse_encode_reset_password_result(ResetPasswordResult self, SseSerializer serializer);
 
+@protected void sse_encode_u_32(int self, SseSerializer serializer);
+
 @protected void sse_encode_u_8(int self, SseSerializer serializer);
 
 @protected void sse_encode_unit(void self, SseSerializer serializer);
+
+@protected void sse_encode_upscale_gpu(UpscaleGpu self, SseSerializer serializer);
+
+@protected void sse_encode_upscale_rgba_out(UpscaleRgbaOut self, SseSerializer serializer);
 
 @protected void sse_encode_user_profile(UserProfile self, SseSerializer serializer);
 

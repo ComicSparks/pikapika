@@ -13,6 +13,7 @@ import 'package:pikapika/basic/config/AutoFullScreen.dart';
 import 'package:pikapika/basic/config/AutoFullScreenOnForward.dart';
 import 'package:pikapika/basic/config/ChooserRoot.dart';
 import 'package:pikapika/basic/config/ContentConvert.dart';
+import 'package:pikapika/basic/config/ImageUpscale.dart';
 import 'package:pikapika/basic/config/ContentFailedReloadAction.dart';
 import 'package:pikapika/basic/config/CopySkipConfirm.dart';
 import 'package:pikapika/basic/config/DownloadAndExportPath.dart';
@@ -211,6 +212,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(),
                 threeKeepRightSetting(),
                 ignoreInfoHistorySetting(),
+                StatefulBuilder(
+                  builder: (context, setState) {
+                    return Column(
+                      children: imageUpscaleTiles(context, setState, reader: false),
+                    );
+                  },
+                ),
               ],
             ),
             ExpansionTile(

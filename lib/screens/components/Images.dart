@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -11,6 +10,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import '../../basic/config/IconLoading.dart';
+import '../../basic/config/ImageUpscale.dart';
 import '../FilePhotoViewScreen.dart';
 
 // 从本地加载图片
@@ -18,14 +18,23 @@ class ResourceFileImageProvider
     extends ImageProvider<ResourceFileImageProvider> {
   final String path;
   final double scale;
+  final bool upscale;
+  final String upscaleKey;
 
-  ResourceFileImageProvider(this.path, {this.scale = 1.0});
+  ResourceFileImageProvider(this.path, {this.scale = 1.0, this.upscale = false})
+      : upscaleKey = upscale ? imageUpscaleKey() : '';
 
   @override
   ImageStreamCompleter loadImage(
     ResourceFileImageProvider key,
     ImageDecoderCallback decode,
   ) {
+    if (upscale) {
+      return upscaleImageStream(
+        sourceId: path,
+        locate: () async => (path: path, root: await method.dataLocal()),
+      );
+    }
     return MultiFrameImageStreamCompleter(
       codec: _loadAsync(key),
       scale: key.scale,
@@ -47,11 +56,11 @@ class ResourceFileImageProvider
   bool operator ==(dynamic other) {
     if (other.runtimeType != runtimeType) return false;
     final ResourceFileImageProvider typedOther = other;
-    return path == typedOther.path && scale == typedOther.scale;
+    return path == typedOther.path && scale == typedOther.scale && upscaleKey == typedOther.upscaleKey;
   }
 
   @override
-  int get hashCode => Object.hash(path, scale);
+  int get hashCode => Object.hash(path, scale, upscaleKey);
 
   @override
   String toString() => '$runtimeType('
@@ -65,14 +74,26 @@ class ResourceDownloadFileImageProvider
     extends ImageProvider<ResourceDownloadFileImageProvider> {
   final String path;
   final double scale;
+  final bool upscale;
+  final String upscaleKey;
 
-  ResourceDownloadFileImageProvider(this.path, {this.scale = 1.0});
+  ResourceDownloadFileImageProvider(this.path, {this.scale = 1.0, this.upscale = false})
+      : upscaleKey = upscale ? imageUpscaleKey() : '';
 
   @override
   ImageStreamCompleter loadImage(
     ResourceDownloadFileImageProvider key,
     ImageDecoderCallback decode,
   ) {
+    if (upscale) {
+      return upscaleImageStream(
+        sourceId: path,
+        locate: () async => (
+          path: await method.downloadImagePath(path),
+          root: await method.dataLocal(),
+        ),
+      );
+    }
     return MultiFrameImageStreamCompleter(
       codec: _loadAsync(key),
       scale: key.scale,
@@ -87,19 +108,18 @@ class ResourceDownloadFileImageProvider
 
   Future<ui.Codec> _loadAsync(ResourceDownloadFileImageProvider key) async {
     assert(key == this);
-    return ui.instantiateImageCodec(
-        await File(await method.downloadImagePath(path)).readAsBytes());
+    return ui.instantiateImageCodec(await File(await method.downloadImagePath(path)).readAsBytes());
   }
 
   @override
   bool operator ==(dynamic other) {
     if (other.runtimeType != runtimeType) return false;
     final ResourceDownloadFileImageProvider typedOther = other;
-    return path == typedOther.path && scale == typedOther.scale;
+    return path == typedOther.path && scale == typedOther.scale && upscaleKey == typedOther.upscaleKey;
   }
 
   @override
-  int get hashCode => Object.hash(path, scale);
+  int get hashCode => Object.hash(path, scale, upscaleKey);
 
   @override
   String toString() => '$runtimeType('
@@ -114,14 +134,26 @@ class ResourceRemoteImageProvider
   final String fileServer;
   final String path;
   final double scale;
+  final bool upscale;
+  final String upscaleKey;
 
-  ResourceRemoteImageProvider(this.fileServer, this.path, {this.scale = 1.0});
+  ResourceRemoteImageProvider(this.fileServer, this.path, {this.scale = 1.0, this.upscale = false})
+      : upscaleKey = upscale ? imageUpscaleKey() : '';
 
   @override
   ImageStreamCompleter loadImage(
     ResourceRemoteImageProvider key,
     ImageDecoderCallback decode,
   ) {
+    if (upscale) {
+      return upscaleImageStream(
+        sourceId: '$fileServer\n$path',
+        locate: () async {
+          final downloadTo = await method.remoteImageData(fileServer, path);
+          return (path: downloadTo.finalPath, root: await method.dataLocal());
+        },
+      );
+    }
     return MultiFrameImageStreamCompleter(
       codec: _loadAsync(key),
       scale: key.scale,
@@ -136,7 +168,7 @@ class ResourceRemoteImageProvider
 
   Future<ui.Codec> _loadAsync(ResourceRemoteImageProvider key) async {
     assert(key == this);
-    var downloadTo = await method.remoteImageData(fileServer, path);
+    final downloadTo = await method.remoteImageData(fileServer, path);
     return ui.instantiateImageCodec(await File(downloadTo.finalPath).readAsBytes());
   }
 
@@ -146,11 +178,12 @@ class ResourceRemoteImageProvider
     final ResourceRemoteImageProvider typedOther = other;
     return fileServer == typedOther.fileServer &&
         path == typedOther.path &&
-        scale == typedOther.scale;
+        scale == typedOther.scale &&
+        upscaleKey == typedOther.upscaleKey;
   }
 
   @override
-  int get hashCode => Object.hash(fileServer, path, scale);
+  int get hashCode => Object.hash(fileServer, path, scale, upscaleKey);
 
   @override
   String toString() => '$runtimeType('
@@ -340,9 +373,9 @@ Widget buildLoading(double? width, double? height) {
 }
 
 Widget buildFile(String file, double? width, double? height,
-    {BoxFit fit = BoxFit.cover, BuildContext? context}) {
+    {BoxFit fit = BoxFit.cover, BuildContext? context, bool upscale = false}) {
   var image = Image(
-    image: ResourceFileImageProvider(file),
+    image: ResourceFileImageProvider(file, upscale: upscale),
     width: width,
     height: height,
     errorBuilder: (a, b, c) {
@@ -351,6 +384,12 @@ Widget buildFile(String file, double? width, double? height,
       return buildError(width, height);
     },
     fit: fit,
+    frameBuilder: upscale
+        ? (context, child, frame, _) {
+            if (frame == null) return buildLoading(width, height);
+            return child;
+          }
+        : null,
   );
   if (context == null) return image;
   return GestureDetector(

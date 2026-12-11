@@ -23,6 +23,7 @@ import 'package:pikapika/basic/config/AutoFullScreenOnForward.dart';
 import 'package:pikapika/basic/config/CategoriesColumnCount.dart';
 import 'package:pikapika/basic/config/FullScreenAction.dart';
 import 'package:pikapika/basic/config/ImageAddress.dart';
+import 'package:pikapika/basic/config/ImageUpscale.dart';
 import 'package:pikapika/basic/config/ImageFilter.dart';
 import 'package:pikapika/basic/config/KeyboardController.dart';
 import 'package:pikapika/basic/config/NoAnimation.dart';
@@ -592,6 +593,9 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
 
   @override
   Widget build(BuildContext context) {
+    imageUpscaleWatch(context, () {
+      if (mounted) widget.struct.onReloadEp();
+    });
     switch (currentFullScreenAction()) {
       // 按钮
       case FullScreenAction.CONTROLLER:
@@ -1204,6 +1208,7 @@ class _SettingPanelState extends State<_SettingPanel> {
             setState(() {});
           },
         ),
+        ...imageUpscaleTiles(context, setState, reader: true),
         _chooseTile(
           icon: Icons.control_camera_outlined,
           title: tr("settings.full_screen_action.title"),
@@ -1911,6 +1916,7 @@ class _WebToonPkzImage extends StatelessWidget {
       width: size.width,
       height: size.height,
       onTrueSize: onTrueSize,
+      upscale: true,
     );
   }
 }
@@ -1994,6 +2000,7 @@ class _WebToonReaderImageState extends State<_WebToonReaderImage> {
               widget.size.width,
               widget.size.height,
               context: context,
+              upscale: true,
             );
           },
         );
@@ -2628,11 +2635,11 @@ class _GalleryReaderState extends _ImageReaderContentState {
       var item = widget.struct.images[index];
       late ImageProvider ip;
       if (item.pkzFile != null) {
-        ip = PkzImageProvider(item.pkzFile!.pkzPath, item.pkzFile!.path);
+        ip = PkzImageProvider(item.pkzFile!.pkzPath, item.pkzFile!.path, upscale: true);
       } else if (item.downloadLocalPath != null) {
-        ip = ResourceDownloadFileImageProvider(item.downloadLocalPath!);
+        ip = ResourceDownloadFileImageProvider(item.downloadLocalPath!, upscale: true);
       } else {
-        ip = ResourceRemoteImageProvider(item.fileServer, item.path);
+        ip = ResourceRemoteImageProvider(item.fileServer, item.path, upscale: true);
       }
       ips.add(ip);
     }
@@ -2771,6 +2778,12 @@ class _GalleryReaderState extends _ImageReaderContentState {
                 image: ips[index],
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,
+                frameBuilder: (context, child, frame, _) {
+                  if (frame == null) {
+                    return buildLoading(constraints.maxWidth, constraints.maxHeight);
+                  }
+                  return child;
+                },
                 errorBuilder: (b, e, s) {
                   print("$e,$s");
                   return buildError(
@@ -2923,11 +2936,11 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
       var item = widget.struct.images[index];
       late ImageProvider ip;
       if (item.pkzFile != null) {
-        ip = PkzImageProvider(item.pkzFile!.pkzPath, item.pkzFile!.path);
+        ip = PkzImageProvider(item.pkzFile!.pkzPath, item.pkzFile!.path, upscale: true);
       } else if (item.downloadLocalPath != null) {
-        ip = ResourceDownloadFileImageProvider(item.downloadLocalPath!);
+        ip = ResourceDownloadFileImageProvider(item.downloadLocalPath!, upscale: true);
       } else {
-        ip = ResourceRemoteImageProvider(item.fileServer, item.path);
+        ip = ResourceRemoteImageProvider(item.fileServer, item.path, upscale: true);
       }
       ips.add(ip);
     }
@@ -2994,7 +3007,12 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
                       child: Image(
                         image: leftIp,
                         fit: BoxFit.contain,
-                        // loadingBuilder: (context, child, event) => buildLoading(constraints.maxWidth, constraints.maxHeight),
+                        frameBuilder: (context, child, frame, _) {
+                          if (frame == null) {
+                            return buildLoading(constraints.maxWidth / 2, constraints.maxHeight / 2);
+                          }
+                          return child;
+                        },
                         errorBuilder: (b, e, s) {
                           print("$e,$s");
                           return buildError(
@@ -3011,7 +3029,12 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
                       child: Image(
                         image: rightIp,
                         fit: BoxFit.contain,
-                        // loadingBuilder: (context, child, event) => buildLoading(constraints.maxWidth, constraints.maxHeight),
+                        frameBuilder: (context, child, frame, _) {
+                          if (frame == null) {
+                            return buildLoading(constraints.maxWidth / 2, constraints.maxHeight / 2);
+                          }
+                          return child;
+                        },
                         errorBuilder: (b, e, s) {
                           print("$e,$s");
                           return buildError(
