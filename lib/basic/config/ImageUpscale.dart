@@ -1,19 +1,11 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:isolate';
-import 'dart:ui' as ui;
 
-import 'package:crypto/crypto.dart';
-import 'package:ffi/ffi.dart';
 import 'package:flutter/material.dart';
 import 'package:pikapika/i18.dart';
 import 'package:pikapika/src/rust/api/upscale.dart';
 
 import '../Method.dart';
-
-part 'upscale_native.dart';
 
 enum ImageUpscaleMode { off, screenWidth, screenHeight, always }
 
@@ -25,19 +17,15 @@ ImageUpscaleType _type = ImageUpscaleType.anime4k;
 String _param = 's';
 int _factor = 2;
 int _threads = 1;
-int _busy = 0;
-final List<Completer<void>> _queue = [];
 String _device = '';
 int _gpuVendor = 0;
 int _gpuDeviceId = 0;
 String _gpuName = '';
 String _gpuBackend = '';
 List<_Gpu> _gpus = [];
-int _narrow = 0;
-int _wide = 0;
-int _viewWidth = 0;
-String? _appliedKey;
-bool _reloadQueued = false;
+int _notedW = 0;
+int _notedH = 0;
+void Function(int, int)? _noteViewNative;
 
 class _Gpu {
   final String name;
@@ -96,51 +84,29 @@ Future<void> initImageUpscale() async {
   }
 }
 
-void imageUpscaleWatch(BuildContext context, void Function() reload) {
-  _note(context);
-  final key = imageUpscaleKey();
-  if (_appliedKey == null) {
-    _appliedKey = key;
-    return;
-  }
-  if (key == _appliedKey || _reloadQueued) return;
-  _appliedKey = key;
-  _reloadQueued = true;
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    _reloadQueued = false;
-    reload();
-  });
-}
-
-String imageUpscaleKey() {
-  if (_mode == ImageUpscaleMode.off) return 'off';
-  final screen = _factor == 0 ? '|$_viewWidth' : '';
-  return '${_mode.name}|$_threshold|${_type.name}|$_param|$_factor$screen|$_device|$_gpuVendor|$_gpuDeviceId|$_gpuName|$_gpuBackend|$_narrow|$_wide';
-}
-
-void _note(BuildContext context) {
+/// 把当前屏幕物理尺寸交给 Rust。取图时用它判断要不要超分，以及缩放到屏幕宽。
+void noteUpscaleView(BuildContext context) {
   final size = View.of(context).physicalSize;
   final w = size.width.round();
   final h = size.height.round();
-  if (w <= 0 || h <= 0) return;
-  _viewWidth = w;
-  _narrow = w < h ? w : h;
-  _wide = w > h ? w : h;
+  if (w <= 0 || h <= 0 || (w == _notedW && h == _notedH)) return;
+  _notedW = w;
+  _notedH = h;
+  try {
+    _noteViewNative ??= _upscaleLib().lookupFunction<Void Function(Uint32, Uint32), void Function(int, int)>(
+      'note_upscale_view_ffi',
+    );
+    _noteViewNative!(w, h);
+  } catch (err) {
+    debugPrint('upscale view: $err');
+  }
 }
 
-Future<T> _limit<T>(Future<T> Function() job) async {
-  while (_busy >= _threads) {
-    final waiter = Completer<void>();
-    _queue.add(waiter);
-    await waiter.future;
-  }
-  _busy++;
-  try {
-    return await job();
-  } finally {
-    _busy--;
-    if (_queue.isNotEmpty) _queue.removeAt(0).complete();
-  }
+DynamicLibrary _upscaleLib() {
+  if (Platform.isAndroid) return DynamicLibrary.open('librust_lib_pikapika.so');
+  if (Platform.isWindows) return DynamicLibrary.open('rust_lib_pikapika.dll');
+  if (Platform.isLinux) return DynamicLibrary.open('librust_lib_pikapika.so');
+  return DynamicLibrary.process();
 }
 
 Future<void> _save(String key, String value) => method.saveProperty(key, value);

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:pikapika/basic/Method.dart';
 import 'dart:ui' as ui;
 import 'Images.dart';
-import '../../basic/config/ImageUpscale.dart';
 import 'dart:typed_data';
 
 // 从本地加载图片
@@ -11,25 +10,14 @@ class PkzImageProvider extends ImageProvider<PkzImageProvider> {
   final String pkzPath;
   final String path;
   final double scale;
-  final bool upscale;
-  final String upscaleKey;
 
-  PkzImageProvider(this.pkzPath, this.path, {this.scale = 1.0, this.upscale = false})
-      : upscaleKey = upscale ? imageUpscaleKey() : '';
+  PkzImageProvider(this.pkzPath, this.path, {this.scale = 1.0});
 
   @override
   ImageStreamCompleter loadImage(
     PkzImageProvider key,
     ImageDecoderCallback decode,
   ) {
-    if (upscale) {
-      return upscalePkzStream(
-        sourceId: '$pkzPath\n$path',
-        pkzPath: pkzPath,
-        innerPath: path,
-        root: method.dataLocal,
-      );
-    }
     return MultiFrameImageStreamCompleter(
       codec: _loadAsync(key),
       scale: key.scale,
@@ -52,12 +40,11 @@ class PkzImageProvider extends ImageProvider<PkzImageProvider> {
     final PkzImageProvider typedOther = other;
     return pkzPath == typedOther.pkzPath &&
         path == typedOther.path &&
-        scale == typedOther.scale &&
-        upscaleKey == typedOther.upscaleKey;
+        scale == typedOther.scale;
   }
 
   @override
-  int get hashCode => Object.hash(pkzPath, path, scale, upscaleKey);
+  int get hashCode => Object.hash(pkzPath, path, scale);
 
   @override
   String toString() => '$runtimeType('
@@ -124,7 +111,6 @@ class PkzLoadingImage extends StatefulWidget {
   final double? height;
   final BoxFit fit;
   final Function(Size)? onTrueSize;
-  final bool upscale;
 
   const PkzLoadingImage({
     Key? key,
@@ -134,7 +120,6 @@ class PkzLoadingImage extends StatefulWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.onTrueSize,
-    this.upscale = false,
   }) : super(key: key);
 
   @override
@@ -172,7 +157,7 @@ class _PkzLoadingImageState extends State<PkzLoadingImage> {
       return buildMock(widget.width, widget.height);
     }
     return Image(
-      image: PkzImageProvider(widget.pkzPath, widget.path, upscale: widget.upscale),
+      image: PkzImageProvider(widget.pkzPath, widget.path),
       width: widget.width,
       height: widget.height,
       errorBuilder: (a, b, c) {
@@ -181,12 +166,6 @@ class _PkzLoadingImageState extends State<PkzLoadingImage> {
         return buildError(widget.width, widget.height);
       },
       fit: widget.fit,
-      frameBuilder: widget.upscale
-          ? (context, child, frame, _) {
-              if (frame == null) return buildLoading(widget.width, widget.height);
-              return child;
-            }
-          : null,
     );
   }
 }
