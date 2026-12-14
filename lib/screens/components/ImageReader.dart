@@ -1206,6 +1206,7 @@ class _SettingPanelState extends State<_SettingPanel> {
             setState(() {});
           },
         ),
+        ...imageUpscaleTiles(context, setState, reader: true),
         _chooseTile(
           icon: Icons.control_camera_outlined,
           title: tr("settings.full_screen_action.title"),
@@ -1749,6 +1750,7 @@ class _WebToonReaderState extends _ImageReaderContentState {
           }
           var currentIndex = index;
           onTrueSize(Size size) {
+            if (_trueSizes[currentIndex] == size) return;
             setState(() {
               _trueSizes[currentIndex] = size;
             });
@@ -1757,6 +1759,7 @@ class _WebToonReaderState extends _ImageReaderContentState {
           var e = widget.struct.images[index];
           if (e.pkzFile != null) {
             _images.add(_WebToonPkzImage(
+              key: ValueKey('pkz:${e.pkzFile!.pkzPath}\n${e.pkzFile!.path}'),
               width: e.width!,
               height: e.height!,
               format: e.format!,
@@ -1766,6 +1769,7 @@ class _WebToonReaderState extends _ImageReaderContentState {
             ));
           } else if (e.downloadLocalPath != null) {
             _images.add(_WebToonDownloadImage(
+              key: ValueKey('download:${e.downloadLocalPath}'),
               fileServer: e.fileServer,
               path: e.path,
               localPath: e.downloadLocalPath!,
@@ -1782,6 +1786,7 @@ class _WebToonReaderState extends _ImageReaderContentState {
               e.path,
               renderSize,
               onTrueSize,
+              key: ValueKey('remote:${e.fileServer}\n${e.path}'),
             ));
           }
         }
@@ -1860,6 +1865,7 @@ class _WebToonDownloadImage extends _WebToonReaderImage {
   final String format;
 
   _WebToonDownloadImage({
+    super.key,
     required this.fileServer,
     required this.path,
     required this.localPath,
@@ -1872,7 +1878,11 @@ class _WebToonDownloadImage extends _WebToonReaderImage {
   }) : super(size, onTrueSize);
 
   @override
-  Future<RemoteImageData> imageData() async {
+  String get cacheKey =>
+      localPath == "" ? 'remote:$fileServer\n$path' : 'download:$localPath';
+
+  @override
+  Future<RemoteImageData> fetch() async {
     if (localPath == "") {
       return method.remoteImageData(fileServer, path);
     }
@@ -1894,9 +1904,10 @@ class _WebToonPkzImage extends StatelessWidget {
   final int height;
   final String format;
   final Size size;
-  Function(Size)? onTrueSize;
+  final Function(Size)? onTrueSize;
 
-  _WebToonPkzImage({
+  const _WebToonPkzImage({
+    super.key,
     required this.pkzFile,
     required this.width,
     required this.height,
@@ -1908,6 +1919,7 @@ class _WebToonPkzImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PkzLoadingImage(
+      key: ValueKey('pkz:${pkzFile.pkzPath}\n${pkzFile.path}'),
       pkzPath: pkzFile.pkzPath,
       path: pkzFile.path,
       width: size.width,
@@ -1926,13 +1938,15 @@ class _WebToonRemoteImage extends _WebToonReaderImage {
     this.fileServer,
     this.path,
     Size size,
-    Function(Size)? onTrueSize,
-  ) : super(size, onTrueSize);
+    Function(Size)? onTrueSize, {
+    super.key,
+  }) : super(size, onTrueSize);
 
   @override
-  Future<RemoteImageData> imageData() async {
-    return method.remoteImageData(fileServer, path);
-  }
+  String get cacheKey => 'remote:$fileServer\n$path';
+
+  @override
+  Future<RemoteImageData> fetch() => method.remoteImageData(fileServer, path);
 }
 
 // 通用
@@ -1940,19 +1954,61 @@ abstract class _WebToonReaderImage extends StatefulWidget {
   final Size size;
   final Function(Size)? onTrueSize;
 
-  _WebToonReaderImage(this.size, this.onTrueSize);
+  _WebToonReaderImage(this.size, this.onTrueSize, {super.key});
+
+  String get cacheKey;
+
+  Future<RemoteImageData> fetch();
 
   @override
   State<StatefulWidget> createState() => _WebToonReaderImageState();
-
-  Future<RemoteImageData> imageData();
 }
 
-class _WebToonReaderImageState extends State<_WebToonReaderImage> {
-  late Future<RemoteImageData> _future = _load();
+final Map<String, Future<RemoteImageData>> _webToonImageFetches = {};
+final Map<String, RemoteImageData> _webToonImageData = {};
 
-  Future<RemoteImageData> _load() {
-    return widget.imageData().then((value) {
+class _WebToonReaderImageState extends State<_WebToonReaderImage>
+    with AutomaticKeepAliveClientMixin {
+  late Future<RemoteImageData> _future;
+  RemoteImageData? _data;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _bind(widget.cacheKey);
+  }
+
+  @override
+  void didUpdateWidget(covariant _WebToonReaderImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cacheKey != widget.cacheKey) {
+      _bind(widget.cacheKey);
+    }
+  }
+
+  void _bind(String key) {
+    _data = _webToonImageData[key];
+    if (_data != null) {
+      final value = _data!;
+      _future = Future.value(value);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.onTrueSize?.call(
+          Size(value.width.toDouble(), value.height.toDouble()),
+        );
+      });
+      return;
+    }
+    _future = _load(key);
+  }
+
+  Future<RemoteImageData> _load(String key) {
+    return _webToonImageFetches.putIfAbsent(key, widget.fetch).then((value) {
+      _webToonImageData[key] = value;
+      _data = value;
       widget.onTrueSize?.call(
         Size(value.width.toDouble(), value.height.toDouble()),
       );
@@ -1960,44 +2016,58 @@ class _WebToonReaderImageState extends State<_WebToonReaderImage> {
     });
   }
 
+  void _reload() {
+    final key = widget.cacheKey;
+    _webToonImageFetches.remove(key);
+    _webToonImageData.remove(key);
+    setState(() {
+      _data = null;
+      _future = _load(key);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        return FutureBuilder(
-          future: _future,
-          builder: (
-            BuildContext context,
-            AsyncSnapshot<RemoteImageData> snapshot,
-          ) {
-            if (snapshot.hasError) {
-              return GestureDetector(
-                onLongPress: () async {
-                  String? choose =
-                      await chooseListDialog(context, tr('app.please_choose'), [tr('components.image_reader.reload_image')]);
-                      if (choose == null) {
-                        return;
-                      }
-                      if (choose == tr('components.image_reader.reload_image')) {
-                        setState(() {
-                          _future = _load();
-                        });
-                      }
-                },
-                child: buildError(widget.size.width, widget.size.height),
+    super.build(context);
+    final data = _data ?? _webToonImageData[widget.cacheKey];
+    if (data != null) {
+      return buildFile(
+        data.finalPath,
+        widget.size.width,
+        widget.size.height,
+        context: context,
+      );
+    }
+    return FutureBuilder(
+      future: _future,
+      builder: (
+        BuildContext context,
+        AsyncSnapshot<RemoteImageData> snapshot,
+      ) {
+        if (snapshot.hasError) {
+          return GestureDetector(
+            onLongPress: () async {
+              String? choose = await chooseListDialog(
+                context,
+                tr('app.please_choose'),
+                [tr('components.image_reader.reload_image')],
               );
-            }
-            if (snapshot.connectionState != ConnectionState.done) {
-              return buildLoading(widget.size.width, widget.size.height);
-            }
-            var data = snapshot.data!;
-            return buildFile(
-              data.finalPath,
-              widget.size.width,
-              widget.size.height,
-              context: context,
-            );
-          },
+              if (choose == tr('components.image_reader.reload_image')) {
+                _reload();
+              }
+            },
+            child: buildError(widget.size.width, widget.size.height),
+          );
+        }
+        if (snapshot.connectionState != ConnectionState.done ||
+            snapshot.data == null) {
+          return buildLoading(widget.size.width, widget.size.height);
+        }
+        return buildFile(
+          snapshot.data!.finalPath,
+          widget.size.width,
+          widget.size.height,
+          context: context,
         );
       },
     );
@@ -2198,6 +2268,7 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
           }
           var currentIndex = index;
           onTrueSize(Size size) {
+            if (_trueSizes[currentIndex] == size) return;
             setState(() {
               _trueSizes[currentIndex] = size;
             });
@@ -2206,6 +2277,7 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
           var e = widget.struct.images[index];
           if (e.pkzFile != null) {
             _images.add(_WebToonPkzImage(
+              key: ValueKey('pkz:${e.pkzFile!.pkzPath}\n${e.pkzFile!.path}'),
               width: e.width!,
               height: e.height!,
               format: e.format!,
@@ -2215,6 +2287,7 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
             ));
           } else if (e.downloadLocalPath != null) {
             _images.add(_WebToonDownloadImage(
+              key: ValueKey('download:${e.downloadLocalPath}'),
               fileServer: e.fileServer,
               path: e.path,
               localPath: e.downloadLocalPath!,
@@ -2231,6 +2304,7 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
               e.path,
               renderSize,
               onTrueSize,
+              key: ValueKey('remote:${e.fileServer}\n${e.path}'),
             ));
           }
         }
@@ -2473,6 +2547,7 @@ class _ListViewReaderState extends _ImageReaderContentState
           }
           var currentIndex = index;
           onTrueSize(Size size) {
+            if (_trueSizes[currentIndex] == size) return;
             setState(() {
               _trueSizes[currentIndex] = size;
             });
@@ -2481,6 +2556,7 @@ class _ListViewReaderState extends _ImageReaderContentState
           var e = widget.struct.images[index];
           if (e.pkzFile != null) {
             _images.add(_WebToonPkzImage(
+              key: ValueKey('pkz:${e.pkzFile!.pkzPath}\n${e.pkzFile!.path}'),
               width: e.width!,
               height: e.height!,
               format: e.format!,
@@ -2490,6 +2566,7 @@ class _ListViewReaderState extends _ImageReaderContentState
             ));
           } else if (e.downloadLocalPath != null) {
             _images.add(_WebToonDownloadImage(
+              key: ValueKey('download:${e.downloadLocalPath}'),
               fileServer: e.fileServer,
               path: e.path,
               localPath: e.downloadLocalPath!,
@@ -2506,6 +2583,7 @@ class _ListViewReaderState extends _ImageReaderContentState
               e.path,
               renderSize,
               onTrueSize,
+              key: ValueKey('remote:${e.fileServer}\n${e.path}'),
             ));
           }
         }
