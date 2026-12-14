@@ -32,7 +32,6 @@ class _AccountScreenState extends State<AccountScreen> {
   late String _username = "";
   late String _password = "";
   late StreamSubscription<Uri> _linkSubscription;
-  late int _versionClick = 0;
 
   @override
   void initState() {
@@ -86,14 +85,7 @@ class _AccountScreenState extends State<AccountScreen> {
         actions: [
           SizedBox(
             width: 80,
-            child: IconButton(
-              onPressed: () {
-                setState(() {
-                  _versionClick++;
-                });
-              },
-              icon: Text(currentVersion()),
-            ),
+            child: Center(child: Text(currentVersion())),
           ),
           IconButton(
             onPressed: _toDownloadList,
@@ -147,27 +139,23 @@ class _AccountScreenState extends State<AccountScreen> {
             },
           ),
           const NetworkSetting(),
-          ..._versionClick >= 7
-              ? [
-                  Container(
-                    padding: const EdgeInsets.all(15),
-                    child: Text.rich(TextSpan(
-                      text: tr("screen.account.no_account_register"),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.secondary,
-                        decoration: TextDecoration.underline,
-                      ),
-                      recognizer: TapGestureRecognizer()
-                        ..onTap = () => Navigator.push(
-                              context,
-                              mixRoute(
-                                  builder: (BuildContext context) =>
-                                      const RegisterScreen()),
-                            ).then((value) => _loadProperties()),
-                    )),
-                  ),
-                ]
-              : [],
+          Container(
+            padding: const EdgeInsets.all(15),
+            child: Text.rich(TextSpan(
+              text: tr("screen.account.no_account_register"),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.secondary,
+                decoration: TextDecoration.underline,
+              ),
+              recognizer: TapGestureRecognizer()
+                ..onTap = () => Navigator.push(
+                      context,
+                      mixRoute(
+                          builder: (BuildContext context) =>
+                              const RegisterScreen()),
+                    ).then((value) => _loadProperties()),
+            )),
+          ),
           Container(
             padding: const EdgeInsets.all(15),
             child: Text.rich(TextSpan(

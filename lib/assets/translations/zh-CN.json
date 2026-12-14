@@ -826,7 +826,10 @@
       "please_input_folder_name": "请输入文件夹名称",
       "delete_download": "删除下载",
       "delete_selected_download": "删除选中的下载吗?",
-      "multi_select": "多选"
+      "multi_select": "多选",
+      "sort": "排序",
+      "sort_by_download_time": "下载时间",
+      "sort_by_view_time": "阅读时间"
     },
     "download_only_import": {
       "importing": "正在导入",

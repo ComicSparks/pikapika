@@ -826,7 +826,10 @@
       "please_input_folder_name": "폴더 이름을 입력하세요",
       "delete_download": "다운로드 삭제",
       "delete_selected_download": "선택한 다운로드를 삭제하시겠습니까?",
-      "multi_select": "다중 선택"
+      "multi_select": "다중 선택",
+      "sort": "정렬",
+      "sort_by_download_time": "다운로드 시간",
+      "sort_by_view_time": "열람 시간"
     },
     "download_only_import": {
       "importing": "가져오는 중",

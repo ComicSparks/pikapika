@@ -826,7 +826,10 @@
       "please_input_folder_name": "Please input folder name",
       "delete_download": "Delete download",
       "delete_selected_download": "Delete selected download?",
-      "multi_select": "Multi select"
+      "multi_select": "Multi select",
+      "sort": "Sort",
+      "sort_by_download_time": "Download time",
+      "sort_by_view_time": "Reading time"
     },
     "download_only_import": {
       "importing": "Importing",

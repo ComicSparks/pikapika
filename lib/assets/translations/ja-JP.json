@@ -826,7 +826,10 @@
       "please_input_folder_name": "フォルダ名を入力してください",
       "delete_download": "ダウンロードを削除",
       "delete_selected_download": "選択したダウンロードを削除しますか？",
-      "multi_select": "複数選択"
+      "multi_select": "複数選択",
+      "sort": "並べ替え",
+      "sort_by_download_time": "ダウンロード時間",
+      "sort_by_view_time": "閲覧時間"
     },
     "download_only_import": {
       "importing": "インポート中",

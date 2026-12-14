@@ -32,6 +32,9 @@ class _DownloadListScreenState extends State<DownloadListScreen> {
   List<String> _selectable = [];
   String _filterCustomFolder = "";
   List<String> _folderList = [];
+  /// false: 下载时间倒序；true: 阅读时间倒序
+  bool _sortByViewTime = false;
+  Map<String, String> _lastViewTimes = {};
 
   late final fsb.SearchBar _searchBar = fsb.SearchBar(
     hintText: tr('screen.download_list.search_download'),
@@ -76,30 +79,17 @@ class _DownloadListScreenState extends State<DownloadListScreen> {
             ? tr('screen.download_list.download_list')
             : (tr('screen.download_list.search_download') + ' - $_search')),
         actions: [
-          //_searchBar.getSearchAction(context),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              _searchBar.beginSearch(context);
-            },
-            child: Column(
-              children: [
-                Expanded(child: Container()),
-                Icon(
-                  Icons.search,
-                  size: 18,
-                  color: appBarIconColor,
-                ),
-                Text(
-                  tr('screen.download_list.search'),
-                  style: TextStyle(fontSize: 14, color: appBarIconColor),
-                ),
-                Expanded(child: Container()),
-              ],
+          _sortButton(appBarIconColor),
+          IconButton(
+            onPressed: () => _searchBar.beginSearch(context),
+            icon: Icon(
+              Icons.search,
+              size: 18,
+              color: appBarIconColor,
             ),
           ),
-          _customFolderButton(appBarIconColor),
           _toSelectingButton(appBarIconColor),
+          _customFolderButton(appBarIconColor),
           _fileButton(appBarIconColor),
           Container(width: 10),
           pauseButton(appBarIconColor),
@@ -110,16 +100,7 @@ class _DownloadListScreenState extends State<DownloadListScreen> {
 
   DownloadComic? _downloading;
   late bool _downloadRunning = false;
-  late Future<List<DownloadComic>> _f = method
-      .allDownloads(_search, customFolder: _filterCustomFolder)
-      .then((value) {
-    setState(() {
-      _selecting = false;
-      _selectingList = [];
-      _selectable = value.map((e) => e.id).toList();
-    });
-    return value;
-  });
+  late Future<List<DownloadComic>> _f = _fetchDownloads();
 
   List<DownloadComic> _data = [];
   final Set<String> _deletingIds = {};
@@ -243,6 +224,66 @@ class _DownloadListScreenState extends State<DownloadListScreen> {
         return true;
       },
       child: w,
+    );
+  }
+
+  Widget _sortButton(Color appBarIconColor) {
+    return IconButton(
+      onPressed: () async {
+        final choose = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext context) {
+            return SimpleDialog(
+              title: Text(tr('screen.download_list.sort')),
+              children: [
+                _sortOption(
+                  label: tr('screen.download_list.sort_by_download_time'),
+                  selected: !_sortByViewTime,
+                  value: false,
+                ),
+                _sortOption(
+                  label: tr('screen.download_list.sort_by_view_time'),
+                  selected: _sortByViewTime,
+                  value: true,
+                ),
+              ],
+            );
+          },
+        );
+        if (choose != null && choose != _sortByViewTime) {
+          _sortByViewTime = choose;
+          _reloadList();
+          setState(() {});
+        }
+      },
+      icon: Icon(
+        Icons.sort,
+        size: 18,
+        color: appBarIconColor,
+      ),
+    );
+  }
+
+  SimpleDialogOption _sortOption({
+    required String label,
+    required bool selected,
+    required bool value,
+  }) {
+    return SimpleDialogOption(
+      onPressed: () => Navigator.of(context).pop(value),
+      child: Row(
+        children: [
+          Icon(
+            selected ? Icons.check_circle : Icons.circle_outlined,
+            size: 20,
+            color: selected
+                ? Theme.of(context).colorScheme.secondary
+                : Theme.of(context).disabledColor,
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label)),
+        ],
+      ),
     );
   }
 
@@ -518,16 +559,42 @@ class _DownloadListScreenState extends State<DownloadListScreen> {
         ));
   }
 
-  void _reloadList() {
-    _f = method
-        .allDownloads(_search, customFolder: _filterCustomFolder)
-        .then((value) {
-      setState(() {
-        _selecting = false;
-        _selectingList = [];
-      });
-      return value;
+  Future<List<DownloadComic>> _fetchDownloads() async {
+    final value =
+        await method.allDownloads(_search, customFolder: _filterCustomFolder);
+    final sorted = await _sortDownloads(value);
+    setState(() {
+      _selecting = false;
+      _selectingList = [];
+      _selectable = sorted.map((e) => e.id).toList();
     });
+    return sorted;
+  }
+
+  Future<List<DownloadComic>> _sortDownloads(List<DownloadComic> list) async {
+    final data = List<DownloadComic>.of(list);
+    if (_sortByViewTime) {
+      try {
+        final logs = await method.viewLogPage(0, 100000);
+        _lastViewTimes = {for (final log in logs) log.id: log.lastViewTime};
+      } catch (_) {
+        _lastViewTimes = {};
+      }
+      data.sort((a, b) {
+        final at = _lastViewTimes[a.id] ?? '';
+        final bt = _lastViewTimes[b.id] ?? '';
+        final cmp = bt.compareTo(at);
+        if (cmp != 0) return cmp;
+        return b.updatedAt.compareTo(a.updatedAt);
+      });
+    } else {
+      data.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    }
+    return data;
+  }
+
+  void _reloadList() {
+    _f = _fetchDownloads();
     method.allCustomFolders().then((value) {
       setState(() {
         _folderList = value.where((e) => e.isNotEmpty).toList();
@@ -640,20 +707,10 @@ class _DownloadListScreenState extends State<DownloadListScreen> {
           _selectingList = [];
         });
       },
-      icon: Column(
-        children: [
-          Expanded(child: Container()),
-          Icon(
-            Icons.rule,
-            size: 18,
-            color: appBarIconColor,
-          ),
-          Text(
-            tr('screen.download_list.multi_select'),
-            style: TextStyle(fontSize: 14, color: appBarIconColor),
-          ),
-          Expanded(child: Container()),
-        ],
+      icon: Icon(
+        Icons.rule,
+        size: 18,
+        color: appBarIconColor,
       ),
     );
   }

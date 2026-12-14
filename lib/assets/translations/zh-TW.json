@@ -826,7 +826,10 @@
       "please_input_folder_name": "請輸入文件夾名稱",
       "delete_download": "刪除下載",
       "delete_selected_download": "刪除選中的下載嗎?",
-      "multi_select": "多選"
+      "multi_select": "多選",
+      "sort": "排序",
+      "sort_by_download_time": "下載時間",
+      "sort_by_view_time": "閱讀時間"
     },
     "download_only_import": {
       "importing": "正在導入",
