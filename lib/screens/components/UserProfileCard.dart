@@ -53,10 +53,7 @@ class _UserProfileCardState extends State<UserProfileCard> {
   @override
   Widget build(BuildContext context) {
     var theme = Theme.of(context);
-    var nameStyle = const TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.bold,
-    );
+    var nameStyle = const TextStyle(fontSize: 14, fontWeight: FontWeight.bold);
     var nameStrutStyle = const StrutStyle(
       fontSize: 14,
       forceStrutHeight: true,
@@ -80,98 +77,107 @@ class _UserProfileCardState extends State<UserProfileCard> {
       fontSize: 10,
       forceStrutHeight: true,
     );
-    return ItemBuilder(
-      future: _future,
-      onRefresh: () async {
-        setState(() => _future = method.userProfile());
-      },
-      height: _cardHeight,
-      successBuilder:
-          (BuildContext context, AsyncSnapshot<UserProfile> snapshot) {
-        UserProfile profile = snapshot.data!;
-        return Stack(
-          children: [
-            Stack(
-              children: [
-                Opacity(
-                  opacity: .25, //
-                  child: LayoutBuilder(
-                    builder:
-                        (BuildContext context, BoxConstraints constraints) {
-                      return RemoteImage(
-                        path: profile.avatar.path,
-                        fileServer: profile.avatar.fileServer,
-                        width: constraints.maxWidth,
-                        height: _cardHeight,
-                      );
-                    },
-                  ),
-                ),
-                Positioned.fromRect(
-                  rect: Rect.largest,
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                    child: Container(),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(
-              height: _cardHeight,
-              child: Column(
-                children: [
-                  Expanded(child: Container()),
-                  GestureDetector(
-                    onTap: () async {
-                      if (Platform.isAndroid || Platform.isIOS) {
-                        await _updateAvatarPhone();
-                      } else if (Platform.isMacOS ||
-                          Platform.isWindows ||
-                          Platform.isLinux) {
-                        await _updateAvatarDesktop();
-                      }
-                    },
-                    child: Avatar(profile.avatar, size: 65),
-                  ),
-                  Container(height: 5),
-                  CcText(
-                    profile.name,
-                    style: nameStyle,
-                    strutStyle: nameStrutStyle,
-                  ),
-                  Text(
-                    "(Lv. ${profile.level}) (${profile.title})",
-                    style: levelStyle,
-                    strutStyle: levelStrutStyle,
-                  ),
-                  Container(height: 8),
-                  GestureDetector(
-                    onTap: () async {
-                      var input = await inputString(
-                        context,
-                        "更新签名",
-                        defaultValue: profile.slogan ?? "",
-                      );
-                      if (input != null) {
-                        await method.updateSlogan(input);
-                        _reload();
-                      }
-                    },
-                    child: Text(
-                      profile.slogan == null || profile.slogan!.isEmpty
-                          ? "这个人很懒, 什么也没留下"
-                          : profile.slogan!,
-                      style: sloganStyle,
-                      strutStyle: sloganStrutStyle,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: ItemBuilder(
+          future: _future,
+          onRefresh: () async {
+            setState(() => _future = method.userProfile());
+          },
+          height: _cardHeight,
+          successBuilder:
+              (BuildContext context, AsyncSnapshot<UserProfile> snapshot) {
+                UserProfile profile = snapshot.data!;
+                return Stack(
+                  children: [
+                    Stack(
+                      children: [
+                        Opacity(
+                          opacity: .25, //
+                          child: LayoutBuilder(
+                            builder:
+                                (
+                                  BuildContext context,
+                                  BoxConstraints constraints,
+                                ) {
+                                  return RemoteImage(
+                                    path: profile.avatar.path,
+                                    fileServer: profile.avatar.fileServer,
+                                    width: constraints.maxWidth,
+                                    height: _cardHeight,
+                                  );
+                                },
+                          ),
+                        ),
+                        Positioned.fromRect(
+                          rect: Rect.largest,
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+                            child: Container(),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Expanded(child: Container()),
-                ],
-              ),
-            )
-          ],
-        );
-      },
+                    SizedBox(
+                      height: _cardHeight,
+                      child: Column(
+                        children: [
+                          Expanded(child: Container()),
+                          GestureDetector(
+                            onTap: () async {
+                              if (Platform.isAndroid || Platform.isIOS) {
+                                await _updateAvatarPhone();
+                              } else if (Platform.isMacOS ||
+                                  Platform.isWindows ||
+                                  Platform.isLinux) {
+                                await _updateAvatarDesktop();
+                              }
+                            },
+                            child: Avatar(profile.avatar, size: 65),
+                          ),
+                          Container(height: 5),
+                          CcText(
+                            profile.name,
+                            style: nameStyle,
+                            strutStyle: nameStrutStyle,
+                          ),
+                          Text(
+                            "(Lv. ${profile.level}) (${profile.title})",
+                            style: levelStyle,
+                            strutStyle: levelStrutStyle,
+                          ),
+                          Container(height: 8),
+                          GestureDetector(
+                            onTap: () async {
+                              var input = await inputString(
+                                context,
+                                "更新签名",
+                                defaultValue: profile.slogan ?? "",
+                              );
+                              if (input != null) {
+                                await method.updateSlogan(input);
+                                _reload();
+                              }
+                            },
+                            child: Text(
+                              profile.slogan == null || profile.slogan!.isEmpty
+                                  ? "这个人很懒, 什么也没留下"
+                                  : profile.slogan!,
+                              style: sloganStyle,
+                              strutStyle: sloganStrutStyle,
+                            ),
+                          ),
+                          Expanded(child: Container()),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+        ),
+      ),
     );
   }
 
@@ -218,13 +224,15 @@ class _UserProfileCardState extends State<UserProfileCard> {
     );
     if (result != null) {
       List<int>? buff = await Navigator.of(context).push(
-        mixRoute(builder: (BuildContext context) {
-          return DesktopCropper(
-            file: result.files.first.path!,
-            aspectRatio: 1,
-            title: "裁剪头像",
-          );
-        }),
+        mixRoute(
+          builder: (BuildContext context) {
+            return DesktopCropper(
+              file: result.files.first.path!,
+              aspectRatio: 1,
+              title: "裁剪头像",
+            );
+          },
+        ),
       );
       if (buff != null) {
         var data = base64Encode(buff);

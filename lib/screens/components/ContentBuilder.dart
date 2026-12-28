@@ -27,7 +27,7 @@ class ContentBuilder<T> extends StatelessWidget {
             onRefresh: onRefresh,
           );
         }
-        if (snapshot.connectionState != ConnectionState.done) {
+        if (snapshot.data == null) {
           return ContentLoading(label: tr('app.loading'));
         }
         return successBuilder(context, snapshot);

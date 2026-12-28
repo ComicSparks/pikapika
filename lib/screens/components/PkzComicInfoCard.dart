@@ -11,6 +11,7 @@ import '../../basic/config/ContentConvert.dart';
 import '../../basic/config/CopyFullName.dart';
 import '../../basic/config/CopyFullNameTemplate.dart';
 import 'ComicInfoCard.dart';
+import 'TextTabs.dart';
 import 'PkzImages.dart';
 
 // 漫画卡片
@@ -36,13 +37,13 @@ class _ComicInfoCard extends State<PkzComicInfoCard> {
   @override
   Widget build(BuildContext context) {
     var info = widget.info;
-    final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: theme.dividerColor,
+            color: softDividerColor(context),
+            width: 0.6,
           ),
         ),
       ),

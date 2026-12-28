@@ -3,21 +3,48 @@ import 'package:event/event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pikapika/basic/Entities.dart';
+import 'package:pikapika/basic/config/ListLayout.dart';
 import 'package:pikapika/basic/config/PagerAction.dart';
 import 'package:pikapika/basic/config/ShadowCategoriesEvent.dart';
 import 'package:pikapika/basic/enum/Sort.dart';
 import 'package:pikapika/screens/components/ComicList.dart';
 import 'package:pikapika/screens/components/ContentError.dart';
-import 'package:pikapika/screens/components/FitButton.dart';
+import 'package:pikapika/screens/components/PagerCapsule.dart';
 import '../../basic/Common.dart';
 import '../../basic/config/IsPro.dart';
 import 'ContentLoading.dart';
+
+class ComicPagerController {
+  Future<void> Function({bool resetPage})? _handler;
+
+  Future<void> reload({bool resetPage = true}) async {
+    final handler = _handler;
+    if (handler != null) {
+      await handler(resetPage: resetPage);
+    }
+  }
+
+  void _attach(Future<void> Function({bool resetPage}) handler) {
+    _handler = handler;
+  }
+
+  void _detach(Future<void> Function({bool resetPage}) handler) {
+    if (_handler == handler) {
+      _handler = null;
+    }
+  }
+}
 
 // 漫画列页
 class ComicPager extends StatefulWidget {
   final bool coll;
   final ComicListController? comicListController;
+  final ComicPagerController? pagerController;
   final Future<ComicsPage> Function(String sort, int page) fetchPage;
+  final bool hideSort;
+  final String? sort;
+  final List<Widget>? trailing;
+  final bool pagerBorder;
 
   const ComicPager({
     required this.fetchPage,
@@ -25,6 +52,11 @@ class ComicPager extends StatefulWidget {
     Key? key,
     // required
     this.comicListController,
+    this.pagerController,
+    this.hideSort = false,
+    this.sort,
+    this.trailing,
+    this.pagerBorder = true,
   }) : super(key: key);
 
   @override
@@ -35,12 +67,16 @@ class _ComicPagerState extends State<ComicPager> {
   @override
   void initState() {
     shadowCategoriesEvent.subscribe(_onShadowChange);
+    pagerActionEvent.subscribe(_onShadowChange);
+    listLayoutEvent.subscribe(_onShadowChange);
     super.initState();
   }
 
   @override
   void dispose() {
     shadowCategoriesEvent.unsubscribe(_onShadowChange);
+    pagerActionEvent.unsubscribe(_onShadowChange);
+    listLayoutEvent.unsubscribe(_onShadowChange);
     super.dispose();
   }
 
@@ -55,13 +91,22 @@ class _ComicPagerState extends State<ComicPager> {
         return ControllerComicPager(
           fetchPage: widget.fetchPage,
           comicListController: widget.comicListController,
+          pagerController: widget.pagerController,
           coll: widget.coll,
+          hideSort: widget.hideSort,
+          sort: widget.sort,
+          trailing: widget.trailing,
+          pagerBorder: widget.pagerBorder,
         );
       case PagerAction.STREAM:
         return StreamComicPager(
           fetchPage: widget.fetchPage,
           comicListController: widget.comicListController,
+          pagerController: widget.pagerController,
           coll: widget.coll,
+          hideSort: widget.hideSort,
+          sort: widget.sort,
+          trailing: widget.trailing,
         );
       default:
         return Container();
@@ -72,13 +117,23 @@ class _ComicPagerState extends State<ComicPager> {
 class ControllerComicPager extends StatefulWidget {
   final bool coll;
   final ComicListController? comicListController;
+  final ComicPagerController? pagerController;
   final Future<ComicsPage> Function(String sort, int page) fetchPage;
+  final bool hideSort;
+  final String? sort;
+  final List<Widget>? trailing;
+  final bool pagerBorder;
 
   const ControllerComicPager({
     Key? key,
     required this.fetchPage,
     required this.comicListController,
+    this.pagerController,
     required this.coll,
+    this.hideSort = false,
+    this.sort,
+    this.trailing,
+    this.pagerBorder = true,
   }) : super(key: key);
 
   @override
@@ -86,206 +141,223 @@ class ControllerComicPager extends StatefulWidget {
 }
 
 class _ControllerComicPagerState extends State<ControllerComicPager> {
-  final TextEditingController _textEditController =
-      TextEditingController(text: '');
-  late String _currentSort = SORT_TIME_NEWEST;
+  final TextEditingController _textEditController = TextEditingController(
+    text: '',
+  );
+  late String _currentSort = widget.sort ?? SORT_TIME_NEWEST;
   late int _currentPage = 1;
-  late Future<ComicsPage> _pageFuture;
+  ComicsPage? _comicsPage;
+  Object? _error;
+  StackTrace? _stackTrace;
+  bool _loading = false;
 
-  Future<dynamic> _load() async {
+  Future<void> _reloadFromController({bool resetPage = true}) {
+    return _load(resetPage: resetPage);
+  }
+
+  Future<void> _load({bool resetPage = false}) async {
+    if (resetPage) {
+      _currentPage = 1;
+    }
     setState(() {
-      _pageFuture = widget.fetchPage(_currentSort, _currentPage);
+      _loading = true;
+      _error = null;
     });
+    try {
+      final page = await widget.fetchPage(_currentSort, _currentPage);
+      if (!mounted) return;
+      setState(() {
+        _comicsPage = page;
+        _loading = false;
+      });
+    } catch (e, s) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _stackTrace = s;
+        _loading = false;
+      });
+    }
   }
 
   @override
   void initState() {
+    widget.pagerController?._attach(_reloadFromController);
     _load();
     super.initState();
   }
 
   @override
+  void dispose() {
+    widget.pagerController?._detach(_reloadFromController);
+    _textEditController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: _pageFuture,
-      builder: (BuildContext context, AsyncSnapshot<ComicsPage> snapshot) {
-        if (snapshot.connectionState == ConnectionState.none) {
-          return Text(tr('app.initializing'));
-        }
-        if (snapshot.connectionState != ConnectionState.done) {
-          return ContentLoading(label: tr('app.loading'));
-        }
-        if (snapshot.hasError) {
-          return ContentError(
-            error: snapshot.error,
-            stackTrace: snapshot.stackTrace,
-            onRefresh: _load,
-          );
-        }
-        var comicsPage = snapshot.data!;
-        return Scaffold(
-          appBar: _buildAppBar(comicsPage, context),
-          body: ComicList(
-            comicsPage.docs,
-            appendWidget: _buildNextButton(comicsPage),
-            listController: widget.comicListController,
+    if (_comicsPage == null && _loading) {
+      return ContentLoading(label: tr('app.loading'));
+    }
+    if (_comicsPage == null && _error != null) {
+      return ContentError(
+        error: _error,
+        stackTrace: _stackTrace,
+        onRefresh: _load,
+      );
+    }
+    final comicsPage = _comicsPage;
+    if (comicsPage == null) {
+      return ContentLoading(label: tr('app.loading'));
+    }
+    return Column(
+      children: [
+        if (!widget.hideSort)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: DropdownButton(
+                items: widget.coll ? collItems : items,
+                value: _currentSort,
+                onChanged: (String? value) {
+                  if (value != null) {
+                    _currentPage = 1;
+                    _currentSort = value;
+                    _load();
+                  }
+                },
+              ),
+            ),
           ),
-        );
-      },
+        _pagerBar(comicsPage),
+        Expanded(
+          child: ComicList(
+            comicsPage.docs,
+            appendWidget: NextPageCapsule(
+              text: '下一页',
+              enabled: comicsPage.page < comicsPage.pages,
+              onTap: () => _goNextPage(comicsPage),
+            ),
+            listController: widget.comicListController,
+            onRefresh: () => _load(resetPage: true),
+          ),
+        ),
+      ],
     );
   }
 
-  PreferredSize _buildAppBar(ComicsPage comicsPage, BuildContext context) {
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(40),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              width: .5,
-              style: BorderStyle.solid,
-              color: Colors.grey[200]!,
-            ),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Container(width: 10),
-                DropdownButton(
-                  items: widget.coll ? collItems : items,
-                  value: _currentSort,
-                  onChanged: (String? value) {
-                    if (value != null) {
-                      _currentPage = 1;
-                      _currentSort = value;
-                      _load();
-                    }
-                  },
-                ),
-              ],
-            ),
-            InkWell(
-              onTap: () {
-                _textEditController.clear();
-                showDialog(
-                  context: context,
-                  builder: (context) {
-                    return AlertDialog(
-                      content: Card(
-                        child: TextField(
-                          controller: _textEditController,
-                          decoration: const InputDecoration(
-                            labelText: "请输入页数：",
-                          ),
-                          keyboardType: TextInputType.number,
-                          inputFormatters: <TextInputFormatter>[
-                            FilteringTextInputFormatter.allow(RegExp(r'\d+')),
-                          ],
-                        ),
-                      ),
-                      actions: <Widget>[
-                        MaterialButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                          child: const Text('取消'),
-                        ),
-                        MaterialButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            var text = _textEditController.text;
-                            if (text.isEmpty || text.length > 5) {
-                              return;
-                            }
-                            var num = int.parse(text);
-                            if (num == 0 || num > comicsPage.pages) {
-                              return;
-                            }
-                            if (num > 10 && !isPro) {
-                              defaultToast(context, "发电以后才能看10页以后的内容");
-                              return;
-                            }
-                            _currentPage = num;
-                            _load();
-                          },
-                          child: const Text('确定'),
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
-              child: Row(
-                children: [
-                  Text("第 ${comicsPage.page} / ${comicsPage.pages} 页"),
-                ],
-              ),
-            ),
-            Row(
-              children: [
-                MaterialButton(
-                  minWidth: 0,
-                  onPressed: () {
-                    if (comicsPage.page > 1) {
-                      _currentPage = comicsPage.page - 1;
-                      _load();
-                    }
-                  },
-                  child: const Text('上一页'),
-                ),
-                MaterialButton(
-                  minWidth: 0,
-                  onPressed: () {
-                    if (comicsPage.page < comicsPage.pages) {
-                      if (_currentPage >= 10 && !isPro) {
-                        defaultToast(context, "发电以后才能看10页以后的内容");
-                        return;
-                      }
-                      _currentPage = comicsPage.page + 1;
-                      _load();
-                    }
-                  },
-                  child: const Text('下一页'),
-                )
-              ],
-            ),
-          ],
-        ),
+  Widget _pagerBar(ComicsPage comicsPage) {
+    final pager = PagerCapsule(
+      page: comicsPage.page,
+      pages: comicsPage.pages,
+      quiet: true,
+      showBorder: widget.pagerBorder,
+      margin: widget.trailing == null
+          ? const EdgeInsets.fromLTRB(14, 8, 14, 8)
+          : const EdgeInsets.fromLTRB(10, 2, 4, 2),
+      onPrev: () {
+        if (comicsPage.page > 1) {
+          _currentPage = comicsPage.page - 1;
+          _load();
+        }
+      },
+      onNext: () => _goNextPage(comicsPage),
+      onJump: () => _jumpPage(comicsPage),
+    );
+    if (widget.trailing == null) {
+      return pager;
+    }
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          Expanded(child: pager),
+          ...widget.trailing!,
+        ],
       ),
     );
   }
 
-  Widget? _buildNextButton(ComicsPage comicsPage) {
+  void _goNextPage(ComicsPage comicsPage) {
     if (comicsPage.page < comicsPage.pages) {
-      return FitButton(
-        onPressed: () {
-          if (_currentPage >= 10 && !isPro) {
-            defaultToast(context, "发电以后才能看10页以后的内容");
-            return;
-          }
-          _currentPage = comicsPage.page + 1;
-          _load();
-        },
-        text: '下一页',
-      );
+      if (_currentPage >= 10 && !isPro) {
+        defaultToast(context, "发电以后才能看10页以后的内容");
+        return;
+      }
+      _currentPage = comicsPage.page + 1;
+      _load();
     }
-    return null;
+  }
+
+  void _jumpPage(ComicsPage comicsPage) {
+    _textEditController.clear();
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          content: Card(
+            child: TextField(
+              controller: _textEditController,
+              decoration: const InputDecoration(labelText: "请输入页数："),
+              keyboardType: TextInputType.number,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.allow(RegExp(r'\d+')),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            MaterialButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const Text('取消'),
+            ),
+            MaterialButton(
+              onPressed: () {
+                Navigator.pop(context);
+                var text = _textEditController.text;
+                if (text.isEmpty || text.length > 5) {
+                  return;
+                }
+                var num = int.parse(text);
+                if (num == 0 || num > comicsPage.pages) {
+                  return;
+                }
+                if (num > 10 && !isPro) {
+                  defaultToast(context, "发电以后才能看10页以后的内容");
+                  return;
+                }
+                _currentPage = num;
+                _load();
+              },
+              child: const Text('确定'),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 
 class StreamComicPager extends StatefulWidget {
   final bool coll;
   final ComicListController? comicListController;
+  final ComicPagerController? pagerController;
   final Future<ComicsPage> Function(String sort, int page) fetchPage;
+  final bool hideSort;
+  final String? sort;
+  final List<Widget>? trailing;
 
   const StreamComicPager({
     Key? key,
     required this.fetchPage,
     required this.comicListController,
+    this.pagerController,
     required this.coll,
+    this.hideSort = false,
+    this.sort,
+    this.trailing,
   }) : super(key: key);
 
   @override
@@ -293,10 +365,12 @@ class StreamComicPager extends StatefulWidget {
 }
 
 class _StreamComicPagerState extends State<StreamComicPager> {
-  final TextEditingController _textEditController =
-      TextEditingController(text: '');
-  final _scrollController = ScrollController();
-  late String _currentSort = SORT_DEFAULT;
+  final TextEditingController _textEditController = TextEditingController(
+    text: '',
+  );
+  var _scrollController = ScrollController();
+  late String _currentSort =
+      widget.sort ?? (widget.coll ? SORT_TIME_NEWEST : SORT_DEFAULT);
   late int _currentPage = 1;
   late int _maxPage = 0;
   late List<ComicSimple> _list = [];
@@ -314,14 +388,49 @@ class _StreamComicPagerState extends State<StreamComicPager> {
   }
 
   void _onScroll() {
-    if (_over || _error || _loading || _noPro) {
+    if (_over ||
+        _error ||
+        _loading ||
+        _noPro ||
+        !_scrollController.hasClients) {
       return;
     }
-    if (_scrollController.offset + MediaQuery.of(context).size.height / 2 <
-        _scrollController.position.maxScrollExtent) {
+    final position = _scrollController.position;
+    if (!position.hasPixels || !position.hasContentDimensions) {
+      return;
+    }
+    if (position.pixels + MediaQuery.of(context).size.height / 2 <
+        position.maxScrollExtent) {
       return;
     }
     _load();
+  }
+
+  void _replaceScrollController(EventArgs? args) {
+    final previous = _scrollController;
+    previous.removeListener(_onScroll);
+    _scrollController = ScrollController()..addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      previous.dispose();
+    });
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _reloadFromController({bool resetPage = true}) {
+    return _refresh(resetPage: resetPage);
+  }
+
+  Future<void> _refresh({bool resetPage = true}) async {
+    if (resetPage) {
+      _list = [];
+      _currentPage = 1;
+      _over = false;
+      _error = false;
+      _noPro = false;
+    }
+    await _fetch();
   }
 
   Future<dynamic> _load() async {
@@ -359,13 +468,17 @@ class _StreamComicPagerState extends State<StreamComicPager> {
 
   @override
   void initState() {
+    widget.pagerController?._attach(_reloadFromController);
     _load();
     _scrollController.addListener(_onScroll);
+    listLayoutEvent.subscribe(_replaceScrollController);
     super.initState();
   }
 
   @override
   void dispose() {
+    widget.pagerController?._detach(_reloadFromController);
+    listLayoutEvent.unsubscribe(_replaceScrollController);
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _textEditController.dispose();
@@ -374,134 +487,134 @@ class _StreamComicPagerState extends State<StreamComicPager> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: _buildAppBar(context),
-      body: ComicList(
-        _list,
-        scrollController: _scrollController,
-        appendWidget: _buildLoadingCell(),
-        listController: widget.comicListController,
+    return Column(
+      children: [
+        _buildPagerBar(context),
+        Expanded(
+          child: ComicList(
+            _list,
+            scrollController: _scrollController,
+            appendWidget: _buildLoadingCell(),
+            listController: widget.comicListController,
+            onRefresh: _refresh,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _streamPagerLabel() {
+    return InkWell(
+      onTap: _jumpPage,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Text("已经加载 ${_currentPage - 1} / $_maxPage 页"),
       ),
     );
   }
 
-  PreferredSize _buildAppBar(BuildContext context) {
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(40),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              width: .5,
-              style: BorderStyle.solid,
-              color: Colors.grey[200]!,
+  Widget _buildPagerBar(BuildContext context) {
+    final trailing = widget.trailing;
+    return SizedBox(
+      height: 40,
+      child: Row(
+        children: [
+          if (!widget.hideSort)
+            Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: DropdownButton(
+                items: widget.coll ? collItems : items,
+                value: _currentSort,
+                onChanged: (String? value) {
+                  if (value != null) {
+                    _list = [];
+                    _currentPage = 1;
+                    _currentSort = value;
+                    _load();
+                  }
+                },
+              ),
+            ),
+          Expanded(
+            child: Align(
+              alignment: trailing == null
+                  ? Alignment.center
+                  : Alignment.centerLeft,
+              child: _streamPagerLabel(),
             ),
           ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Container(width: 10),
-                DropdownButton(
-                  items: widget.coll ? collItems : items,
-                  value: _currentSort,
-                  onChanged: (String? value) {
-                    if (value != null) {
-                      _list = [];
-                      _currentPage = 1;
-                      _currentSort = value;
-                      _load();
-                    }
-                  },
-                ),
+          if (trailing != null) ...trailing,
+        ],
+      ),
+    );
+  }
+
+  void _jumpPage() {
+    _textEditController.clear();
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          content: Card(
+            child: TextField(
+              controller: _textEditController,
+              decoration: const InputDecoration(labelText: "请输入页数："),
+              keyboardType: TextInputType.number,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.allow(RegExp(r'\d+')),
               ],
             ),
-            Row(
-              children: [
-                InkWell(
-                  onTap: () {
-                    _textEditController.clear();
-                    showDialog(
-                      context: context,
-                      builder: (context) {
-                        return AlertDialog(
-                          content: Card(
-                            child: TextField(
-                              controller: _textEditController,
-                              decoration: const InputDecoration(
-                                labelText: "请输入页数：",
-                              ),
-                              keyboardType: TextInputType.number,
-                              inputFormatters: <TextInputFormatter>[
-                                FilteringTextInputFormatter.allow(
-                                    RegExp(r'\d+')),
-                              ],
-                            ),
-                          ),
-                          actions: <Widget>[
-                            MaterialButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                              },
-                              child: const Text('取消'),
-                            ),
-                            MaterialButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                var text = _textEditController.text;
-                                if (text.isEmpty || text.length > 5) {
-                                  return;
-                                }
-                                var num = int.parse(text);
-                                if (num == 0 || num > _maxPage) {
-                                  return;
-                                }
-                                if (_currentPage >= 10 && !isPro) {
-                                  defaultToast(context, "发电以后才能看10页以后的内容");
-                                  return;
-                                }
-                                _currentPage = num;
-                                _onSetOffset(num);
-                              },
-                              child: const Text('确定'),
-                            ),
-                          ],
-                        );
-                      },
-                    );
-                  },
-                  child: Row(
-                    children: [
-                      Text("已经加载 ${_currentPage - 1} / $_maxPage 页"),
-                    ],
-                  ),
-                ),
-              ],
+          ),
+          actions: <Widget>[
+            MaterialButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const Text('取消'),
+            ),
+            MaterialButton(
+              onPressed: () {
+                Navigator.pop(context);
+                var text = _textEditController.text;
+                if (text.isEmpty || text.length > 5) {
+                  return;
+                }
+                var num = int.parse(text);
+                if (num == 0 || num > _maxPage) {
+                  return;
+                }
+                if (_currentPage >= 10 && !isPro) {
+                  defaultToast(context, "发电以后才能看10页以后的内容");
+                  return;
+                }
+                _currentPage = num;
+                _onSetOffset(num);
+              },
+              child: const Text('确定'),
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 
   Widget? _buildLoadingCell() {
     if (_noPro) {
-      return FitButton(onPressed: () {}, text: '发电以后才能看10页以后的内容');
+      return const NextPageCapsule(text: '发电以后才能看10页以后的内容');
     }
     if (_error) {
-      return FitButton(
-          onPressed: () {
-            setState(() {
-              _error = false;
-            });
-            _load();
-          },
-          text: '网络错误 / 点击刷新');
+      return NextPageCapsule(
+        text: '网络错误 / 点击刷新',
+        onTap: () {
+          setState(() {
+            _error = false;
+          });
+          _load();
+        },
+      );
     }
     if (_loading) {
-      return FitButton(onPressed: () {}, text: '加载中');
+      return const NextPageCapsule(text: '加载中', busy: true);
     }
     return null;
   }

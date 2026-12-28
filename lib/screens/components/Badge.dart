@@ -13,10 +13,12 @@ class Badged extends StatelessWidget {
       return child;
     }
     return Stack(
+      clipBehavior: Clip.none,
       children: [
         child,
         Positioned(
-          right: 0,
+          right: -2,
+          top: -2,
           child: Container(
             padding: const EdgeInsets.all(1),
             decoration: BoxDecoration(

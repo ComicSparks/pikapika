@@ -30,6 +30,8 @@ class ComicInfoCard extends StatefulWidget {
   final int? viewsCount;
   final bool? liked;
   final bool? favourite;
+  final bool flat;
+  final bool showInteractions;
 
   const ComicInfoCard(
     this.info, {
@@ -39,6 +41,8 @@ class ComicInfoCard extends StatefulWidget {
     this.viewsCount,
     this.liked,
     this.favourite,
+    this.flat = false,
+    this.showInteractions = true,
   }) : super(key: key);
 
   @override
@@ -97,25 +101,34 @@ class _ComicInfoCard extends State<ComicInfoCard> {
     var view = widget.viewsCount ?? 0;
     bool? like = _liked ?? widget.liked;
     bool? favourite = hideOnlineFavorite ? null : (_favourite ?? widget.favourite);
+    final cover = RemoteImage(
+      fileServer: info.thumb.fileServer,
+      path: info.thumb.path,
+      width: imageWidth,
+      height: imageHeight,
+    );
     return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: theme.dividerColor,
-          ),
-        ),
-      ),
+      margin: widget.flat
+          ? const EdgeInsets.fromLTRB(16, 8, 16, 8)
+          : const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      padding: widget.flat ? EdgeInsets.zero : const EdgeInsets.all(8),
+      decoration: widget.flat
+          ? null
+          : BoxDecoration(
+              color: theme.cardColor,
+              borderRadius: BorderRadius.circular(8),
+            ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.only(right: 10),
-            child: RemoteImage(
-              fileServer: info.thumb.fileServer,
-              path: info.thumb.path,
-              width: imageWidth,
-              height: imageHeight,
-            ),
+            child: widget.flat
+                ? cover
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: cover,
+                  ),
           ),
           Expanded(
             child: Row(
@@ -261,6 +274,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                       buildFinished(info.finished),
                       ...buildViewed(widget.viewed),
                       Expanded(child: Container()),
+                      if (widget.showInteractions) ...[
                       ...(like == null
                           ? []
                           : [
@@ -342,6 +356,7 @@ class _ComicInfoCard extends State<ComicInfoCard> {
                                 ),
                               ),
                             ]),
+                      ],
                       Container(height: 10),
                     ],
                   ),

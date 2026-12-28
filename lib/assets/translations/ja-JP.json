@@ -5,6 +5,16 @@
   },
   "app": {
     "categories": "カテゴリ",
+    "browse": "閲覧",
+    "display": "表示",
+    "shelf": "本棚",
+    "online_favorite": "オンラインお気に入り",
+    "offline_download": "オフラインダウンロード",
+    "view_history": "閲覧履歴",
+    "favorite_short": "收藏",
+    "download_short": "DL",
+    "history_short": "履歴",
+    "reminder": "通知",
     "my": "マイ",
     "copied_to_clipboard": "クリップボードにコピーしました",
     "not_supported_platform": "サポートされていないプラットフォーム",
@@ -83,7 +93,10 @@
     "recommend": "おすすめ",
     "rankings": "ランキング",
     "random": "ランダム",
-    "game": "ゲーム"
+    "game": "ゲーム",
+    "rank": "ランキング",
+    "random_short": "ランダム",
+    "game_short": "ゲーム"
   },
   "settings": {
     "settings": "設定",
@@ -422,6 +435,11 @@
       "step_title": "ホイール1回の移動量",
       "no_animation": "ホイールのページアニメーションをキャンセル"
     },
+    "reader_image_gap": {
+      "mode_title": "画像間隔の方式",
+      "mode_choose": "画像間隔の方式を選択",
+      "value": "画像間隔"
+    },
     "reader_side_inset": {
       "mode_title": "両側の余白",
       "mode_choose": "両側の余白の方式",
@@ -665,7 +683,12 @@
       "will_pop_notice": "戻るキーを2回連続で押すとアプリを終了します"
     },
     "categories": {
-      "search_hint": "検索"
+      "search_hint": "検索",
+      "sort_default": "既定",
+      "sort_time_newest": "時間↓",
+      "sort_time_oldest": "時間↑",
+      "sort_like": "いいね",
+      "sort_view": "閲覧"
     },
     "categories_hidden": {
       "title": "カテゴリを非表示"
@@ -839,7 +862,8 @@
       "importing_please_wait": "インポート中です、しばらくお待ちください"
     },
     "favourite_paper": {
-      "favourite": "お気に入り"
+      "favourite": "お気に入り",
+      "sort": "並び替え"
     },
     "forgot_password": {
       "title": "パスワードの回復",

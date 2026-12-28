@@ -2,31 +2,27 @@ import 'package:pikapika/i18.dart';
 import 'package:flutter/material.dart';
 import 'package:pikapika/basic/Entities.dart';
 import 'package:pikapika/basic/entity_convert.dart';
-import 'package:pikapika/basic/Method.dart';
 import 'package:pikapika/screens/components/ComicList.dart';
 import 'package:pikapika/screens/components/CommonData.dart';
-import 'package:pikapika/screens/components/ContentBuilder.dart';
 
-import '../basic/config/Address.dart';
-import 'components/Badge.dart';
-import 'components/Common.dart';
+class ComicSubscribesScreen extends StatefulWidget {
+  final bool embedded;
 
-class IntoComicSubscribesScreenButton extends StatefulWidget {
-  const IntoComicSubscribesScreenButton({Key? key}) : super(key: key);
+  const ComicSubscribesScreen({this.embedded = false, Key? key}) : super(key: key);
 
   @override
-  State<IntoComicSubscribesScreenButton> createState() =>
-      _IntoComicSubscribesScreenButtonState();
+  State<ComicSubscribesScreen> createState() => ComicSubscribesScreenState();
 }
 
-class _IntoComicSubscribesScreenButtonState
-    extends State<IntoComicSubscribesScreenButton> {
+class ComicSubscribesScreenState extends State<ComicSubscribesScreen> {
   @override
   void initState() {
     super.initState();
     subscribedEvent.subscribe(_setState);
-    _sync();
+    updateSubscribed();
   }
+
+  Future<void> reload() => updateSubscribed();
 
   @override
   void dispose() {
@@ -38,66 +34,28 @@ class _IntoComicSubscribesScreenButtonState
     setState(() {});
   }
 
-  void _sync() async {
-    await updateSubscribed();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final count = allSubscribed.values.isEmpty
-        ? 0
-        : allSubscribed.values
-            .map((e) => e.newEpCount)
-            .reduce((value, element) => value + element);
-    return Badged(
-      badge: count == 0 ? null : count.toString(),
-      child: IconButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const ComicSubscribesScreen(),
+    if (widget.embedded) {
+      return Column(
+        children: [
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: [
+                const Spacer(),
+                _popMenu(context),
+              ],
             ),
-          );
-        },
-        icon: const Icon(Icons.alarm),
-      ),
-    );
-  }
-}
-
-class ComicSubscribesScreen extends StatefulWidget {
-  const ComicSubscribesScreen({Key? key}) : super(key: key);
-
-  @override
-  State<ComicSubscribesScreen> createState() => _ComicSubscribesScreenState();
-}
-
-class _ComicSubscribesScreenState extends State<ComicSubscribesScreen> {
-  @override
-  void initState() {
-    super.initState();
-    subscribedEvent.subscribe(_setState);
-  }
-
-  @override
-  void dispose() {
-    subscribedEvent.unsubscribe(_setState);
-    super.dispose();
-  }
-
-  void _setState(_) {
-    setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
+          ),
+          Expanded(child: _body(context)),
+        ],
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('screen.comic_subscribes.update_reminder')),
         actions: [
-          commonPopMenu(context),
-          addressPopMenu(context),
           _popMenu(context),
         ],
       ),
@@ -111,7 +69,12 @@ class _ComicSubscribesScreenState extends State<ComicSubscribesScreen> {
     for (var comicSubscribe in subs) {
       comicList.add(comicSimpleFromSubscribe(comicSubscribe));
     }
-    return ComicList(comicList);
+    return ComicList(
+      comicList,
+      onRefresh: () async {
+        await updateSubscribed();
+      },
+    );
   }
 }
 
@@ -145,4 +108,11 @@ Widget _popMenu(BuildContext context) {
       }
     },
   );
+}
+
+int comicSubscribeNewCount() {
+  if (allSubscribed.values.isEmpty) return 0;
+  return allSubscribed.values
+      .map((e) => e.newEpCount)
+      .reduce((value, element) => value + element);
 }

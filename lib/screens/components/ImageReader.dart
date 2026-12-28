@@ -45,6 +45,7 @@ import '../../basic/config/ReaderBackgroundColor.dart';
 import '../../basic/config/ReaderScrollByScreenPercentage.dart';
 import '../../basic/config/WebToonScrollMode.dart';
 import '../../basic/config/ReaderSideInset.dart';
+import '../../basic/config/ReaderImageGap.dart';
 import '../../basic/config/ReaderWheel.dart';
 import '../../basic/config/ReaderZoomScale.dart';
 import '../../basic/config/UseApiLoadImage.dart';
@@ -474,6 +475,7 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
       addVolumeListen();
     }
     readerSideInsetListenable.addListener(_onSideInsetChanged);
+    readerImageGapListenable.addListener(_onSideInsetChanged);
     super.initState();
   }
 
@@ -484,6 +486,7 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
   @override
   void dispose() {
     readerSideInsetListenable.removeListener(_onSideInsetChanged);
+    readerImageGapListenable.removeListener(_onSideInsetChanged);
     _readerControllerEvent.unsubscribe(_onPageControl);
     if (_listVolume) {
       delVolumeListen();
@@ -1113,6 +1116,18 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
 
   double _bottomBarHeight() =>
       widget.readerSliderPosition == ReaderSliderPosition.BOTTOM ? 45 : 0;
+
+  /// WebToon 列表间距：竖向保留原有首尾留白，横向铺满整个容器。
+  EdgeInsets _webToonPadding(bool vertical) => vertical
+      ? EdgeInsets.only(top: _topBarHeight(), bottom: 130)
+      : EdgeInsets.zero;
+
+  /// 横向 WebToon 的图片高度，只扣除用户设置的两侧留白。
+  double _webToonHorizontalHeight(BoxConstraints constraints) =>
+      readerSideFrame(
+        verticalReader: false,
+        viewport: Size(constraints.maxWidth, constraints.maxHeight),
+      ).fit(constraints.maxHeight);
 }
 
 class _EpChooser extends StatefulWidget {
@@ -1329,6 +1344,28 @@ class _SettingPanelState extends State<_SettingPanel> {
               .toDouble(),
           onChanged: (v) async {
             await setReaderSideInsetLandscape(v.roundToDouble());
+            setState(() {});
+          },
+        ),
+        _chooseTile(
+          icon: Icons.format_line_spacing,
+          title: tr("settings.reader_image_gap.mode_title"),
+          value: readerImageGapModeName(),
+          onTap: () async {
+            await chooseReaderImageGapMode(context);
+            setState(() {});
+          },
+        ),
+        _sliderTile(
+          icon: Icons.expand,
+          title: tr("settings.reader_image_gap.value"),
+          valueLabel: readerImageGapValueLabel(readerImageGap),
+          min: 0,
+          max: readerImageGapMax,
+          divisions: readerImageGapMax.toInt(),
+          value: readerImageGap.clamp(0, readerImageGapMax).toDouble(),
+          onChanged: (value) async {
+            await setReaderImageGap(value.roundToDouble());
             setState(() {});
           },
         ),
@@ -1713,14 +1750,7 @@ class _WebToonReaderState extends _ImageReaderContentState {
                     _trueSizes[index]!.width,
               );
             } else {
-              var maxHeight = constraints.maxHeight -
-                  super._topBarHeight() -
-                  super._bottomBarHeight() -
-                  MediaQuery.of(context).padding.bottom;
-              maxHeight = readerSideFrame(
-                verticalReader: false,
-                viewport: Size(constraints.maxWidth, constraints.maxHeight),
-              ).fit(maxHeight);
+              final maxHeight = _webToonHorizontalHeight(constraints);
               renderSize = Size(
                 maxHeight *
                     _trueSizes[index]!.width /
@@ -1738,13 +1768,9 @@ class _WebToonReaderState extends _ImageReaderContentState {
             } else {
               // ReaderDirection.LEFT_TO_RIGHT
               // ReaderDirection.RIGHT_TO_LEFT
-              renderSize =
-                  Size(
+              renderSize = Size(
                 constraints.maxWidth / 2,
-                readerSideFrame(
-                  verticalReader: false,
-                  viewport: Size(constraints.maxWidth, constraints.maxHeight),
-                ).fit(constraints.maxHeight),
+                _webToonHorizontalHeight(constraints),
               );
             }
           }
@@ -1790,7 +1816,7 @@ class _WebToonReaderState extends _ImageReaderContentState {
             ));
           }
         }
-        return zoomable.ZoomablePositionedList.builder(
+        return zoomable.ZoomablePositionedList.separated(
           enableZoom: false,
           onPointerScroll: _wheel.onScroll,
           scrollOffsetController: _scrollOffsetController,
@@ -1801,15 +1827,13 @@ class _WebToonReaderState extends _ImageReaderContentState {
                   ? Axis.vertical
                   : Axis.horizontal,
           reverse: widget.pagerDirection == ReaderDirection.RIGHT_TO_LEFT,
-          padding: EdgeInsets.only(
-            // 不管全屏与否, 滚动方向如何, 顶部永远保持间距
-            top: super._topBarHeight(),
-            bottom: widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM
-                ? 130 // 纵向滚动 底部永远都是130的空白
-                : (super._bottomBarHeight() +
-                    MediaQuery.of(context).padding.bottom)
-            // 非全屏时, 顶部去掉顶部BAR的高度, 底部去掉底部BAR的高度, 形成看似填充的效果
-            ,
+          padding: _webToonPadding(
+              widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM),
+          separatorBuilder: (context, index) => readerImageGapSeparator(
+            index: index,
+            imageCount: _images.length,
+            gap: readerImageGapOf(constraints, verticalReader: widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM),
+            verticalReader: widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM,
           ),
           itemScrollController: _itemScrollController,
           itemPositionsListener: _itemPositionsListener,
@@ -2233,14 +2257,7 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
                     _trueSizes[index]!.width,
               );
             } else {
-              var maxHeight = constraints.maxHeight -
-                  super._topBarHeight() -
-                  super._bottomBarHeight() -
-                  MediaQuery.of(context).padding.bottom;
-              maxHeight = readerSideFrame(
-                verticalReader: false,
-                viewport: Size(constraints.maxWidth, constraints.maxHeight),
-              ).fit(maxHeight);
+              final maxHeight = _webToonHorizontalHeight(constraints);
               renderSize = Size(
                 maxHeight *
                     _trueSizes[index]!.width /
@@ -2256,13 +2273,9 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
               ).fit(constraints.maxWidth);
               renderSize = Size(contentWidth, contentWidth / 2);
             } else {
-              renderSize =
-                  Size(
+              renderSize = Size(
                 constraints.maxWidth / 2,
-                readerSideFrame(
-                  verticalReader: false,
-                  viewport: Size(constraints.maxWidth, constraints.maxHeight),
-                ).fit(constraints.maxHeight),
+                _webToonHorizontalHeight(constraints),
               );
             }
           }
@@ -2308,7 +2321,7 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
             ));
           }
         }
-        return zoomable.ZoomablePositionedList.builder(
+        return zoomable.ZoomablePositionedList.separated(
           gestureSpeed: currentGestureSpeed(),
           dragRegionLock: dragRegionLock(),
           onPointerScroll: _wheel.onScroll,
@@ -2328,12 +2341,13 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
                   ? Axis.vertical
                   : Axis.horizontal,
           reverse: widget.pagerDirection == ReaderDirection.RIGHT_TO_LEFT,
-          padding: EdgeInsets.only(
-            top: super._topBarHeight(),
-            bottom: widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM
-                ? 130
-                : (super._bottomBarHeight() +
-                    MediaQuery.of(context).padding.bottom),
+          padding: _webToonPadding(
+              widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM),
+          separatorBuilder: (context, index) => readerImageGapSeparator(
+            index: index,
+            imageCount: _images.length,
+            gap: readerImageGapOf(constraints, verticalReader: widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM),
+            verticalReader: widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM,
           ),
           itemScrollController: _itemScrollController,
           scrollOffsetController: _scrollOffsetController,

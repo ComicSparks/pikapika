@@ -7,9 +7,12 @@ import 'package:pikapika/screens/components/ContentBuilder.dart';
 import 'package:pikapika/screens/components/ContentMessage.dart';
 
 import 'components/RightClickPop.dart';
+import 'components/TextTabs.dart';
 
 class ComicCollectionsScreen extends StatefulWidget {
-  const ComicCollectionsScreen({Key? key}) : super(key: key);
+  final bool embedded;
+
+  const ComicCollectionsScreen({this.embedded = false, Key? key}) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicCollectionsScreenState();
@@ -25,6 +28,14 @@ class _ComicCollectionsScreenState extends State<ComicCollectionsScreen> {
     super.initState();
   }
 
+  Future<void> _reload() async {
+    final future = method.collections();
+    setState(() {
+      _future = future;
+    });
+    await future;
+  }
+
   @override
   void dispose() {
     // TODO: implement dispose
@@ -36,22 +47,19 @@ class _ComicCollectionsScreenState extends State<ComicCollectionsScreen> {
     return rightClickPop(
       child: buildScreen(context),
       context: context,
-      canPop: true,
+      canPop: !widget.embedded,
     );
   }
 
   Widget buildScreen(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('categories.recommend'))),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: Text(tr('categories.recommend'))),
       body: ContentBuilder(
         key: _key,
         future: _future,
-        onRefresh: () async {
-          setState(() {
-            _future = method.collections();
-            _key = UniqueKey();
-          });
-        },
+        onRefresh: _reload,
         successBuilder: (
           BuildContext context,
           AsyncSnapshot<List<Collection>> snapshot,
@@ -61,35 +69,50 @@ class _ComicCollectionsScreenState extends State<ComicCollectionsScreen> {
             return ContentMessage(
               message: tr('screen.comic_collections.no_resource'),
               icon: Icons.no_sim_outlined,
-              onRefresh: () async {
-                setState(() {
-                  _future = method.collections();
-                });
-              },
+              onRefresh: _reload,
             );
           }
           final AppBarThemeData appBarTheme = AppBarTheme.of(context);
-          final Color titleColor = appBarTheme.foregroundColor ?? Colors.white;
+          final Color titleColor = widget.embedded
+              ? Theme.of(context).colorScheme.onSurface
+              : (appBarTheme.foregroundColor ?? Colors.white);
           return DefaultTabController(
             length: collection.length,
             child: Scaffold(
               appBar: PreferredSizeContainer(
-                color: appBarTheme.backgroundColor,
-                child: TabBar(
-                  indicatorColor: titleColor.withValues(alpha: 0.85),
-                  labelColor: titleColor,
-                  unselectedLabelColor: titleColor.withValues(alpha: 0.7),
-                  dividerHeight: 0,
-                  tabs: collection
-                      .map((e) => Tab(
-                          text: e.title.indexOf("推薦") > 0
+                color: widget.embedded
+                    ? Theme.of(context).scaffoldBackgroundColor
+                    : appBarTheme.backgroundColor,
+                child: PreferredSize(
+                  preferredSize: const Size.fromHeight(48),
+                  child: Builder(
+                    builder: (context) {
+                      final controller = DefaultTabController.of(context);
+                      final labels = collection
+                          .map((e) => e.title.indexOf("推薦") > 0
                               ? e.title.substring(0, e.title.indexOf("推薦"))
-                              : e.title))
-                      .toList(),
+                              : e.title)
+                          .toList();
+                      return AnimatedBuilder(
+                        animation: controller,
+                        builder: (context, _) => TextTabs(
+                          labels: labels,
+                          index: controller.index,
+                          onChanged: controller.animateTo,
+                          scrollable: true,
+                          selectedColor: titleColor,
+                          unselectedColor: titleColor.withValues(alpha: 0.7),
+                          indicatorColor: titleColor.withValues(alpha: 0.85),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
               body: TabBarView(
-                children: collection.map((e) => ComicList(e.comics)).toList(),
+                children: collection
+                    .map((e) => ComicList(e.comics, onRefresh: _reload))
+                    .toList(),
               ),
             ),
           );

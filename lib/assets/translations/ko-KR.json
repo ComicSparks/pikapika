@@ -5,6 +5,16 @@
   },
   "app": {
     "categories": "카테고리",
+    "browse": "둘러보기",
+    "display": "표시",
+    "shelf": "책장",
+    "online_favorite": "온라인 즐겨찾기",
+    "offline_download": "오프라인 다운로드",
+    "view_history": "열람 기록",
+    "favorite_short": "즐겨찾기",
+    "download_short": "다운로드",
+    "history_short": "기록",
+    "reminder": "알림",
     "my": "내 정보",
     "copied_to_clipboard": "클립보드에 복사되었습니다",
     "not_supported_platform": "지원되지 않는 플랫폼",
@@ -83,7 +93,10 @@
     "recommend": "추천",
     "rankings": "랭킹",
     "random": "랜덤",
-    "game": "게임"
+    "game": "게임",
+    "rank": "랭킹",
+    "random_short": "랜덤",
+    "game_short": "게임"
   },
   "settings": {
     "settings": "설정",
@@ -422,6 +435,11 @@
       "step_title": "휠 한 번의 이동 거리",
       "no_animation": "휠 페이지 애니메이션 취소"
     },
+    "reader_image_gap": {
+      "mode_title": "이미지 간격 방식",
+      "mode_choose": "이미지 간격 방식 선택",
+      "value": "이미지 간격"
+    },
     "reader_side_inset": {
       "mode_title": "양쪽 여백 방식",
       "mode_choose": "양쪽 여백 방식 선택",
@@ -665,7 +683,12 @@
       "will_pop_notice": "뒤로 키를 연속으로 두 번 눌러 앱을 종료합니다"
     },
     "categories": {
-      "search_hint": "검색"
+      "search_hint": "검색",
+      "sort_default": "기본",
+      "sort_time_newest": "시간↓",
+      "sort_time_oldest": "시간↑",
+      "sort_like": "좋아요",
+      "sort_view": "조회"
     },
     "categories_hidden": {
       "title": "카테고리 숨기기"
@@ -839,7 +862,8 @@
       "importing_please_wait": "가져오는 중, 잠시만 기다려주세요"
     },
     "favourite_paper": {
-      "favourite": "즐겨찾기"
+      "favourite": "즐겨찾기",
+      "sort": "정렬"
     },
     "forgot_password": {
       "title": "비밀번호 복구",

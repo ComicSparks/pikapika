@@ -39,6 +39,7 @@ import 'package:pikapika/basic/config/ReaderBackgroundColor.dart';
 import 'package:pikapika/basic/config/ReaderDirection.dart';
 import 'package:pikapika/basic/config/ReaderSliderPosition.dart';
 import 'package:pikapika/basic/config/ReaderSideInset.dart';
+import 'package:pikapika/basic/config/ReaderImageGap.dart';
 import 'package:pikapika/basic/config/ReaderWheel.dart';
 import 'package:pikapika/basic/config/ReaderType.dart';
 import 'package:pikapika/basic/config/ShadowCategories.dart';
@@ -197,6 +198,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 readerScrollByScreenPercentageSetting(),
                 const ReaderWheelSettings(),
                 const ReaderSideInsetSettings(),
+                const ReaderImageGapSettings(),
                 readerZoomMinScaleSetting(),
                 readerZoomMaxScaleSetting(),
                 readerZoomDoubleTapScaleSetting(),

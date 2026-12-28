@@ -65,12 +65,18 @@ class _ProScreenState extends State<ProScreen> {
           ),
           Center(child: Text(_username)),
           Container(height: 20),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           Padding(
             padding: const EdgeInsets.all(20),
             child: Text(tr('screen.pro.power_guide')),
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           Row(
             children: [
               Expanded(
@@ -94,7 +100,10 @@ class _ProScreenState extends State<ProScreen> {
               ),
             ],
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           ListTile(
             title: Text(tr('screen.pro.i_have_powered')),
             onTap: () async {
@@ -108,7 +117,10 @@ class _ProScreenState extends State<ProScreen> {
               setState(() {});
             },
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           ListTile(
             title: Text(tr('screen.pro.i_just_powered')),
             onTap: () async {
@@ -128,11 +140,20 @@ class _ProScreenState extends State<ProScreen> {
               setState(() {});
             },
           ),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           const ProServerNameWidget(),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           ...patPro(),
-          const Divider(),
+          Divider(
+            thickness: 0.6,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
+          ),
           const _ReferralTiles(),
         ],
       ),

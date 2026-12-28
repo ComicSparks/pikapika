@@ -8,7 +8,6 @@ import 'package:pikapika/basic/store/Categories.dart';
 import 'package:pikapika/basic/Method.dart';
 import 'package:pikapika/screens/components/RightClickPop.dart';
 import '../basic/Entities.dart';
-import '../basic/config/Address.dart';
 import '../basic/config/IconLoading.dart';
 import 'components/ComicList.dart';
 import 'components/ComicPager.dart';
@@ -76,12 +75,7 @@ class _SearchAuthorScreenState extends State<SearchAuthorScreen> {
         title:
             Text("${tr('screen.search_author.by_author')}${widget.author} + ${categoryTitle(widget.category)}"),
         actions: [
-          commonPopMenu(
-            context,
-            setState: setState,
-            comicListController: _comicListController,
-          ),
-          addressPopMenu(context),
+          batchDownloadAction(_comicListController, setState),
           _chooseCategoryAction(),
           _searchBar.getSearchAction(context),
         ],

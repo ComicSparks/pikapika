@@ -5,6 +5,16 @@
   },
   "app": {
     "categories": "分類",
+    "browse": "瀏覽",
+    "display": "顯示",
+    "shelf": "書架",
+    "online_favorite": "在線收藏",
+    "offline_download": "離線下載",
+    "view_history": "瀏覽記錄",
+    "favorite_short": "收藏",
+    "download_short": "下載",
+    "history_short": "記錄",
+    "reminder": "提醒",
     "my": "我的",
     "copied_to_clipboard": "已複製到剪貼簿",
     "not_supported_platform": "不支援此平台",
@@ -83,7 +93,10 @@
     "recommend": "推薦",
     "rankings": "排行榜",
     "random": "隨機本子",
-    "game": "遊戲專區"
+    "game": "遊戲專區",
+    "rank": "排行",
+    "random_short": "隨機",
+    "game_short": "遊戲"
   },
   "settings": {
     "settings": "設定",
@@ -422,6 +435,11 @@
       "step_title": "滾輪每次滾動距離",
       "no_animation": "取消滾輪翻頁動畫"
     },
+    "reader_image_gap": {
+      "mode_title": "圖片間距方式",
+      "mode_choose": "選擇圖片間距方式",
+      "value": "圖片間距"
+    },
     "reader_side_inset": {
       "mode_title": "兩側留白方式",
       "mode_choose": "選擇兩側留白方式",
@@ -665,7 +683,12 @@
       "will_pop_notice": "再次返回將會退出應用程序"
     },
     "categories": {
-      "search_hint": "搜索"
+      "search_hint": "搜索",
+      "sort_default": "預設",
+      "sort_time_newest": "時間↓",
+      "sort_time_oldest": "時間↑",
+      "sort_like": "點讚",
+      "sort_view": "查看"
     },
     "categories_hidden": {
       "title": "隱藏首頁分類"
@@ -839,7 +862,8 @@
       "importing_please_wait": "導入中, 請稍後"
     },
     "favourite_paper": {
-      "favourite": "收藏"
+      "favourite": "收藏",
+      "sort": "排序"
     },
     "forgot_password": {
       "title": "找回密碼",

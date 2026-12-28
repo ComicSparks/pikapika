@@ -5,6 +5,16 @@
   },
   "app": {
     "categories": "分类",
+    "browse": "浏览",
+    "display": "显示",
+    "shelf": "书架",
+    "online_favorite": "在线收藏",
+    "offline_download": "离线下载",
+    "view_history": "浏览记录",
+    "favorite_short": "收藏",
+    "download_short": "下载",
+    "history_short": "记录",
+    "reminder": "提醒",
     "my": "我的",
     "copied_to_clipboard": "已复制到剪切板",
     "not_supported_platform": "暂不支持该平台",
@@ -83,7 +93,10 @@
     "recommend": "推荐",
     "rankings": "排行榜",
     "random": "随机本子",
-    "game": "游戏专区"
+    "game": "游戏专区",
+    "rank": "排行",
+    "random_short": "随机",
+    "game_short": "游戏"
   },
   "settings": {
     "settings": "设置",
@@ -427,6 +440,11 @@
       "in_title": "放大倍数（最大缩放）",
       "double_tap_title": "双击缩放倍数"
     },
+    "reader_image_gap": {
+      "mode_title": "图片间距方式",
+      "mode_choose": "选择图片间距方式",
+      "value": "图片间距"
+    },
     "reader_side_inset": {
       "mode_title": "两侧留白方式",
       "mode_choose": "选择两侧留白方式",
@@ -665,7 +683,12 @@
       "will_pop_notice": "再次返回将会退出应用程序"
     },
     "categories": {
-      "search_hint": "搜索"
+      "search_hint": "搜索",
+      "sort_default": "默认",
+      "sort_time_newest": "时间↓",
+      "sort_time_oldest": "时间↑",
+      "sort_like": "点赞",
+      "sort_view": "查看"
     },
     "categories_hidden": {
       "title": "隐藏首页分类"
@@ -839,7 +862,8 @@
       "importing_please_wait": "导入中, 请稍后"
     },
     "favourite_paper": {
-      "favourite": "收藏"
+      "favourite": "收藏",
+      "sort": "排序"
     },
     "forgot_password": {
       "title": "找回密码",

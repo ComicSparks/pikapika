@@ -6,6 +6,7 @@ import 'package:pikapika/basic/config/ShadowCategoriesEvent.dart';
 import 'package:pikapika/screens/components/ComicList.dart';
 import 'package:pikapika/screens/components/FitButton.dart';
 import 'ContentBuilder.dart';
+import 'ContentMessage.dart';
 
 class ComicListBuilder extends StatefulWidget {
   final Future<List<ComicSimple>> Function() takeList;
@@ -36,11 +37,12 @@ class _ComicListBuilderState extends State<ComicListBuilder> {
     setState(() {});
   }
 
-  Future _reload() async {
+  Future<void> _reload() async {
+    final future = widget.takeList();
     setState(() {
-      _future = widget.takeList();
-      _key = UniqueKey();
+      _future = future;
     });
+    await future;
   }
 
   @override
@@ -51,14 +53,20 @@ class _ComicListBuilderState extends State<ComicListBuilder> {
       onRefresh: _reload,
       successBuilder:
           (BuildContext context, AsyncSnapshot<List<ComicSimple>> snapshot) {
-        return RefreshIndicator(
+        final data = snapshot.data ?? const <ComicSimple>[];
+        if (data.isEmpty) {
+          return ContentMessage(
+            message: tr('screen.comic_collections.no_resource'),
+            icon: Icons.no_sim_outlined,
+            onRefresh: _reload,
+          );
+        }
+        return ComicList(
+          data,
           onRefresh: _reload,
-          child: ComicList(
-            snapshot.data!,
-            appendWidget: FitButton(
-              onPressed: _reload,
-              text: tr('app.refresh'),
-            ),
+          appendWidget: FitButton(
+            onPressed: _reload,
+            text: tr('app.refresh'),
           ),
         );
       },

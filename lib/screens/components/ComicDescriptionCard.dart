@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'TextTabs.dart';
+
 // 漫画的说明
 class ComicDescriptionCard extends StatelessWidget {
   final String description;
@@ -9,7 +11,6 @@ class ComicDescriptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.only(
         top: 5,
@@ -20,7 +21,8 @@ class ComicDescriptionCard extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: theme.dividerColor,
+            color: softDividerColor(context),
+            width: 0.6,
           ),
         ),
       ),

@@ -21,6 +21,7 @@ import 'components/ContinueReadButton.dart';
 import 'components/DownloadInfoCard.dart';
 import 'components/ListView.dart';
 import 'components/Recommendation.dart';
+import 'components/TextTabs.dart';
 
 // 下载详情
 class DownloadInfoScreen extends StatefulWidget {
@@ -139,12 +140,6 @@ class _DownloadInfoScreenState extends State<DownloadInfoScreen>
             ],
           );
           // todo only pika task
-          if (showCommentAtDownload()) {
-            return DefaultTabController(
-              length: 3,
-              child: list,
-            );
-          }
           return list;
         },
       ),
@@ -156,11 +151,10 @@ class _DownloadInfoScreenState extends State<DownloadInfoScreen>
   Widget _bottom() {
     // todo only pika task
     if (showCommentAtDownload()) {
-      final theme = Theme.of(context);
-      var _tabs = <Widget>[
-        Tab(text: tr("screen.download_info.chapter") + " (${_epList.length})"),
-        Tab(text: tr("screen.download_info.comment")),
-        Tab(text: tr("screen.download_info.recommend")),
+      final tabLabels = [
+        tr("screen.download_info.chapter") + " (${_epList.length})",
+        tr("screen.download_info.comment"),
+        tr("screen.download_info.recommend"),
       ];
       var _views = <Widget>[
         _chapters(),
@@ -168,21 +162,17 @@ class _DownloadInfoScreenState extends State<DownloadInfoScreen>
         Recommendation(comicId: widget.comicId),
       ];
       return Column(children: [
-        Container(
-          height: 40,
-          color: theme.colorScheme.secondary.withOpacity(.025),
-          child: TabBar(
-            tabs: _tabs,
-            indicatorColor: theme.colorScheme.secondary,
-            labelColor: theme.colorScheme.secondary,
-            onTap: (val) async {
-              setState(() {
-                _tabIndex = val;
-              });
-            },
-          ),
+        TextTabs(
+          labels: tabLabels,
+          index: _tabIndex,
+          onChanged: (val) {
+            setState(() {
+              _tabIndex = val;
+            });
+          },
+          equalWidth: true,
         ),
-        Container(height: 15),
+        Container(height: 8),
         _views[_tabIndex],
         Container(height: 5),
       ]);

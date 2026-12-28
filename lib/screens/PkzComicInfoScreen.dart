@@ -12,6 +12,7 @@ import '../basic/config/ContentConvert.dart';
 import '../basic/config/IconLoading.dart';
 import 'components/ListView.dart';
 import 'components/PkzComicInfoCard.dart';
+import 'components/TextTabs.dart';
 
 class PkzComicInfoScreen extends StatefulWidget {
   final bool holdPkz;
@@ -107,7 +108,7 @@ class _PkzComicInfoScreenState extends State<PkzComicInfoScreen>
       }
     }
 
-    final theme = Theme.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: CcText(
@@ -117,45 +118,30 @@ class _PkzComicInfoScreenState extends State<PkzComicInfoScreen>
       body: PikaListView(children: [
         PkzComicInfoCard(info: widget.pkzComic, pkzPath: widget.pkzPath),
         Container(
-          padding: const EdgeInsets.only(top: 5, bottom: 5),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: theme.dividerColor,
+                color: softDividerColor(context),
+                width: 0.6,
               ),
             ),
           ),
           child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: widget.pkzComic.tags.map((e) {
               return Container(
-                padding: const EdgeInsets.only(
-                  left: 10,
-                  right: 10,
-                  top: 3,
-                  bottom: 3,
-                ),
-                margin: const EdgeInsets.only(
-                  left: 5,
-                  right: 5,
-                  top: 3,
-                  bottom: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.pink.shade100,
-                  border: Border.all(
-                    style: BorderStyle.solid,
-                    color: Colors.pink.shade400,
-                  ),
-                  borderRadius: const BorderRadius.all(Radius.circular(30)),
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: CcText(
                   e,
                   style: TextStyle(
-                    color: Colors.pink.shade500,
-                    height: 1.4,
-                  ),
-                  strutStyle: const StrutStyle(
-                    height: 1.4,
+                    fontSize: 12.5,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               );
@@ -172,7 +158,8 @@ class _PkzComicInfoScreenState extends State<PkzComicInfoScreen>
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: theme.dividerColor,
+                color: softDividerColor(context),
+                width: 0.6,
               ),
             ),
           ),

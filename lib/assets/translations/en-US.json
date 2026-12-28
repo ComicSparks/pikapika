@@ -5,6 +5,16 @@
   },
   "app": {
     "categories": "Categories",
+    "browse": "Browse",
+    "display": "Display",
+    "shelf": "Shelf",
+    "online_favorite": "Online favorites",
+    "offline_download": "Offline downloads",
+    "view_history": "History",
+    "favorite_short": "Favs",
+    "download_short": "Downloads",
+    "history_short": "History",
+    "reminder": "Alerts",
     "my": "My",
     "copied_to_clipboard": "Copied to clipboard",
     "not_supported_platform": "Not supported platform",
@@ -83,7 +93,10 @@
     "recommend": "Recommend",
     "rankings": "Rankings",
     "random": "Random",
-    "game": "Game"
+    "game": "Game",
+    "rank": "Rank",
+    "random_short": "Random",
+    "game_short": "Game"
   },
   "settings": {
     "settings": "Settings",
@@ -422,6 +435,11 @@
       "step_title": "Wheel step size",
       "no_animation": "Cancel mouse wheel animation"
     },
+    "reader_image_gap": {
+      "mode_title": "Image gap mode",
+      "mode_choose": "Choose image gap mode",
+      "value": "Image gap"
+    },
     "reader_side_inset": {
       "mode_title": "Side margin mode",
       "mode_choose": "Choose side margin mode",
@@ -665,7 +683,12 @@
       "will_pop_notice": "Press the back key twice in a row to exit the app"
     },
     "categories": {
-      "search_hint": "Search"
+      "search_hint": "Search",
+      "sort_default": "Default",
+      "sort_time_newest": "Time↓",
+      "sort_time_oldest": "Time↑",
+      "sort_like": "Likes",
+      "sort_view": "Views"
     },
     "categories_hidden": {
       "title": "Hide categories"
@@ -839,7 +862,8 @@
       "importing_please_wait": "Importing, please wait"
     },
     "favourite_paper": {
-      "favourite": "Favourite"
+      "favourite": "Favourite",
+      "sort": "Sort"
     },
     "forgot_password": {
       "title": "Password Recovery",

@@ -10,10 +10,13 @@ import 'GameInfoScreen.dart';
 import 'components/Images.dart';
 import 'components/ListView.dart';
 import 'components/RightClickPop.dart';
+import 'components/TextTabs.dart';
 
 // 游戏列表
 class GamesScreen extends StatefulWidget {
-  const GamesScreen({Key? key}) : super(key: key);
+  final bool embedded;
+
+  const GamesScreen({this.embedded = false, Key? key}) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _GamesScreenState();
@@ -26,6 +29,14 @@ class _GamesScreenState extends State<GamesScreen> {
 
   Future<GamePage> _loadPage() {
     return method.games(_currentPage);
+  }
+
+  Future<void> _reload() async {
+    final future = _loadPage();
+    setState(() {
+      _future = future;
+    });
+    await future;
   }
 
   void _onPageChange(int number) {
@@ -41,19 +52,21 @@ class _GamesScreenState extends State<GamesScreen> {
     return rightClickPop(
       child: buildScreen(context),
       context: context,
-      canPop: true,
+      canPop: !widget.embedded,
     );
   }
 
   Widget buildScreen(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('screen.games.title')),
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: Text(tr('screen.games.title')),
+            ),
       body: ContentBuilder(
         key: _key,
         future: _future,
-        onRefresh: _loadPage,
+        onRefresh: _reload,
         successBuilder:
             (BuildContext context, AsyncSnapshot<GamePage> snapshot) {
           var page = snapshot.data!;
@@ -85,9 +98,9 @@ class _GamesScreenState extends State<GamesScreen> {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      width: .5,
+                      width: .6,
                       style: BorderStyle.solid,
-                      color: Colors.grey[200]!,
+                      color: softDividerColor(context),
                     ),
                   ),
                 ),
@@ -173,7 +186,10 @@ class _GamesScreenState extends State<GamesScreen> {
                 ),
               ),
             ),
-            body: PikaListView(
+            body: RefreshIndicator(
+              onRefresh: _reload,
+              child: PikaListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 ...wraps,
                 ...page.page < page.pages
@@ -190,6 +206,7 @@ class _GamesScreenState extends State<GamesScreen> {
                       ]
                     : [],
               ],
+            ),
             ),
           );
         },

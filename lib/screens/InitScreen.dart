@@ -47,6 +47,7 @@ import 'package:pikapika/basic/config/Quality.dart';
 import 'package:pikapika/basic/config/ReaderDirection.dart';
 import 'package:pikapika/basic/config/ReaderSliderPosition.dart';
 import 'package:pikapika/basic/config/ReaderSideInset.dart';
+import 'package:pikapika/basic/config/ReaderImageGap.dart';
 import 'package:pikapika/basic/config/ReaderWheel.dart';
 import 'package:pikapika/basic/config/ReaderType.dart';
 import 'package:pikapika/basic/config/RecommendLinks.dart';
@@ -221,6 +222,7 @@ class _InitScreenState extends State<InitScreen> {
     await initReaderWheel();
     await initReaderZoomScale();
     await initReaderSideInset();
+    await initReaderImageGap();
     await initIgnoreInfoHistory();
     await initThreeKeepRight();
     await initCopyFullNameTemplate();

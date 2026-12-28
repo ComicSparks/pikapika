@@ -8,6 +8,30 @@ import '../../basic/config/ListLayout.dart';
 import '../../basic/config/ShadowCategories.dart';
 import '../../basic/config/ShadowCategoriesMode.dart';
 
+Widget batchDownloadAction(
+  ComicListController comicListController,
+  void Function(VoidCallback fn) setState,
+) {
+  return Builder(
+    builder: (context) => IconButton(
+      tooltip: tr('components.common.batch_download'),
+      icon: Icon(
+        Icons.library_add_check_outlined,
+        color: isPro ? null : Colors.grey,
+      ),
+      onPressed: () {
+        if (!isPro) {
+          defaultToast(context, tr('app.pro_required'));
+          return;
+        }
+        setState(() {
+          comicListController.selecting = !comicListController.selecting;
+        });
+      },
+    ),
+  );
+}
+
 Widget commonPopMenu(
   BuildContext context, {
   ComicListController? comicListController,

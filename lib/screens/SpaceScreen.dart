@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:pikapika/i18.dart';
 import 'package:pikapika/basic/Common.dart';
+import 'package:pikapika/basic/config/Address.dart';
 import 'package:pikapika/basic/config/HideOnlineFavorite.dart';
 import 'package:pikapika/basic/config/HiddenFdIcon.dart';
+import 'package:pikapika/basic/config/ImageAddress.dart';
+import 'package:pikapika/basic/config/ListLayout.dart';
+import 'package:pikapika/basic/config/ShadowCategories.dart';
+import 'package:pikapika/basic/config/ShadowCategoriesMode.dart';
 import 'package:pikapika/basic/config/TagFavorite.dart';
+import 'package:pikapika/basic/config/UseApiLoadImage.dart';
 import 'package:pikapika/screens/TagFavoriteScreen.dart';
 import 'package:pikapika/basic/config/Version.dart';
 import 'package:pikapika/screens/AboutScreen.dart';
 import 'package:pikapika/screens/AccountScreen.dart';
-import 'package:pikapika/screens/DownloadListScreen.dart';
-import 'package:pikapika/screens/FavouritePaperScreen.dart';
 import 'package:pikapika/screens/LocalFavoriteScreen.dart';
 import 'package:pikapika/screens/ProScreen.dart';
-import 'package:pikapika/screens/ViewLogsScreen.dart';
 import 'package:pikapika/basic/Method.dart';
 import 'package:pikapika/basic/config/WebDav.dart';
 import 'package:pikapika/screens/components/RecommendLinksPanel.dart';
@@ -21,6 +24,8 @@ import '../basic/config/IconLoading.dart';
 import '../basic/config/IsPro.dart';
 import 'SettingsScreen.dart';
 import 'components/Badge.dart';
+import 'components/FloatingTabBar.dart';
+import 'components/MeStyle.dart';
 import 'components/UserProfileCard.dart';
 
 // 个人空间页面
@@ -60,127 +65,222 @@ class _SpaceScreenState extends State<SpaceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('screen.space.title')),
-        actions: [
-          IconButton(
-            onPressed: () async {
-              bool result = await confirmDialog(context,
-                  tr('screen.space.logout'), tr('screen.space.logout_confirm'));
-              if (result) {
-                await method.clearToken();
-                await method.setPassword("");
-                Navigator.pushReplacement(
-                  context,
-                  mixRoute(builder: (context) => const AccountScreen()),
-                );
-              }
-            },
-            icon: const Icon(Icons.exit_to_app),
+      body: ListView(
+        padding: EdgeInsets.only(
+          top: MediaQuery.paddingOf(context).top + 8,
+          bottom: FloatingTabScope.of(context),
+        ),
+        children: [
+          const UserProfileCard(),
+          const SizedBox(height: 12),
+          MeCardGroup(
+            children: [
+              MeRow(
+                icon: Icons.logout,
+                color: Colors.red.shade400,
+                label: tr('screen.space.logout'),
+                onTap: () async {
+                  bool result = await confirmDialog(
+                    context,
+                    tr('screen.space.logout'),
+                    tr('screen.space.logout_confirm'),
+                  );
+                  if (result) {
+                    await method.clearToken();
+                    await method.setPassword("");
+                    if (!context.mounted) return;
+                    Navigator.pushReplacement(
+                      context,
+                      mixRoute(builder: (context) => const AccountScreen()),
+                    );
+                  }
+                },
+              ),
+            ],
           ),
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                mixRoute(builder: (context) => const AboutScreen()),
-              );
-            },
-            icon: Badged(
-              child: const Icon(Icons.info_outline),
-              badge: latestVersion() == null ? null : "1",
-            ),
-          ),
-          ...hiddenFdIcon
-              ? []
-              : [
-                  IconButton(
-                    onPressed: () {
-                      Navigator.of(context)
-                          .push(mixRoute(builder: (BuildContext context) {
-                        return const ProScreen();
-                      }));
+          const RecommendLinksPanel(),
+          if (useLocalFavorite || tagFavoriteEnable) ...[
+            const SizedBox(height: 12),
+            MeCardGroup(
+              children: [
+                if (useLocalFavorite)
+                  MeRow(
+                    icon: Icons.folder_special_outlined,
+                    color: accent,
+                    label: tr('local_favorite.title'),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        mixRoute(
+                          builder: (context) => const LocalFavoriteScreen(),
+                        ),
+                      );
                     },
-                    icon: Icon(
-                      isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
+                  ),
+                if (tagFavoriteEnable)
+                  MeRow(
+                    icon: Icons.sell_outlined,
+                    color: accent,
+                    label: tr('tag_favorite.title'),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        mixRoute(
+                          builder: (context) => const TagFavoriteScreen(),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ],
+          const MeGroupLabel('浏览'),
+          MeCardGroup(
+            children: [
+              MePopupRow<int>(
+                icon: Icons.view_quilt_outlined,
+                color: accent,
+                label: tr('app.display'),
+                itemBuilder: (context) => [
+                  PopupMenuItem<int>(
+                    value: 0,
+                    child: ListTile(
+                      leading: const Icon(Icons.view_quilt),
+                      title: Text(tr('components.common.display_mode')),
+                    ),
+                  ),
+                  PopupMenuItem<int>(
+                    value: 1,
+                    child: ListTile(
+                      leading: const Icon(Icons.do_not_disturb_on_outlined),
+                      title: Text(tr('components.common.shadow_mode')),
+                    ),
+                  ),
+                  PopupMenuItem<int>(
+                    value: 2,
+                    child: ListTile(
+                      leading: const Icon(Icons.hide_source),
+                      title: Text(tr('components.common.shadow_list')),
                     ),
                   ),
                 ],
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                mixRoute(builder: (context) => const SettingsScreen()),
-              );
-            },
-            icon: const Icon(Icons.settings),
+                onSelected: (value) {
+                  switch (value) {
+                    case 0:
+                      chooseListLayout(context);
+                      break;
+                    case 1:
+                      chooseShadowCategoriesMode(context);
+                      break;
+                    case 2:
+                      chooseShadowCategories(context);
+                      break;
+                  }
+                },
+              ),
+              MePopupRow<int>(
+                icon: Icons.share_outlined,
+                color: accent,
+                label: tr('settings.network'),
+                itemBuilder: (context) => [
+                  PopupMenuItem<int>(
+                    value: 0,
+                    child: ListTile(
+                      leading: const Icon(Icons.share),
+                      title: Text(
+                        '${tr('net.address')} (${currentAddressName()})',
+                      ),
+                    ),
+                  ),
+                  PopupMenuItem<int>(
+                    value: 1,
+                    child: ListTile(
+                      leading: const Icon(Icons.image_search),
+                      title: Text(
+                        '${tr('net.image_address')} (${currentImageAddressName()})',
+                      ),
+                    ),
+                  ),
+                  PopupMenuItem<int>(
+                    value: 2,
+                    child: ListTile(
+                      leading: const Icon(Icons.network_ping),
+                      title: Text(
+                        '${tr('net.use_api_load_image')} (${currentUseApiLoadImageName()})',
+                      ),
+                    ),
+                  ),
+                ],
+                onSelected: (value) async {
+                  switch (value) {
+                    case 0:
+                      await chooseAddressAndSwitch(context);
+                      break;
+                    case 1:
+                      await chooseImageAddress(context);
+                      break;
+                    case 2:
+                      await chooseUseApiLoadImage(context);
+                      break;
+                  }
+                  if (mounted) setState(() {});
+                },
+              ),
+            ],
           ),
-        ],
-      ),
-      body: ListView(
-        children: [
-          const Divider(),
-          const UserProfileCard(),
-          const Divider(),
-          if (!hideOnlineFavorite) ...[
-            ListTile(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  mixRoute(builder: (context) => const FavouritePaperScreen()),
-                );
-              },
-              title: Text(tr('screen.space.my_favourites')),
-            ),
-            const Divider(),
-          ],
-          if (useLocalFavorite) ...[
-            ListTile(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  mixRoute(builder: (context) => const LocalFavoriteScreen()),
-                );
-              },
-              title: Text(tr('local_favorite.title')),
-            ),
-            const Divider(),
-          ],
-          if (tagFavoriteEnable) ...[
-            ListTile(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  mixRoute(builder: (context) => const TagFavoriteScreen()),
-                );
-              },
-              title: Text(tr('tag_favorite.title')),
-            ),
-            const Divider(),
-          ],
-          ListTile(
-            onTap: () {
-              Navigator.push(
-                context,
-                mixRoute(builder: (context) => const ViewLogsScreen()),
-              );
-            },
-            title: Text(tr('screen.space.view_history')),
+          const MeGroupLabel('系统'),
+          MeCardGroup(
+            children: [
+              if (!hiddenFdIcon)
+                MeRow(
+                  icon: isPro
+                      ? Icons.offline_bolt
+                      : Icons.offline_bolt_outlined,
+                  color: Colors.orange.shade700,
+                  label: isPro ? '发电中' : '发电',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      mixRoute(
+                        builder: (BuildContext context) {
+                          return const ProScreen();
+                        },
+                      ),
+                    );
+                  },
+                ),
+              MeRow(
+                icon: Icons.settings_outlined,
+                color: accent,
+                label: tr('settings.settings'),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    mixRoute(builder: (context) => const SettingsScreen()),
+                  );
+                },
+              ),
+              MeRow(
+                icon: Icons.info_outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                label: tr('screen.about.title'),
+                badge: latestVersion() == null
+                    ? null
+                    : const Badged(
+                        badge: "1",
+                        child: SizedBox(width: 8, height: 8),
+                      ),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    mixRoute(builder: (context) => const AboutScreen()),
+                  );
+                },
+              ),
+            ],
           ),
-          const Divider(),
-          ListTile(
-            onTap: () {
-              Navigator.push(
-                context,
-                mixRoute(builder: (context) => const DownloadListScreen()),
-              );
-            },
-            title: Text(tr('screen.space.my_downloads')),
-          ),
-          const Divider(),
-          const RecommendLinksPanel(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-          ),
+          const SizedBox(height: 24),
         ],
       ),
     );

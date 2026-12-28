@@ -1,35 +1,33 @@
-import 'package:pikapika/i18.dart';
 import 'package:event/event.dart';
 import 'package:flutter/material.dart';
-import 'SearchAuthorScreen.dart';
-import 'components/flutter_search_bar.dart' as fsb;
+import 'package:pikapika/basic/Common.dart';
 import 'package:pikapika/basic/Entities.dart';
+import 'package:pikapika/basic/Method.dart';
+import 'package:pikapika/basic/config/CategoriesHidden.dart';
+import 'package:pikapika/basic/config/CategoriesSort.dart';
 import 'package:pikapika/basic/config/ContentConvert.dart';
-import 'package:pikapika/basic/config/HiddenSubIcon.dart';
+import 'package:pikapika/basic/config/IconLoading.dart';
+import 'package:pikapika/basic/config/IsPro.dart';
+import 'package:pikapika/basic/config/PagerAction.dart';
+import 'package:pikapika/basic/config/ShadowCategories.dart';
 import 'package:pikapika/basic/config/ShadowCategoriesEvent.dart';
 import 'package:pikapika/basic/config/ShadowCategoriesMode.dart';
+import 'package:pikapika/basic/enum/Sort.dart';
 import 'package:pikapika/basic/store/Categories.dart';
-import 'package:pikapika/basic/config/ShadowCategories.dart';
+import 'package:pikapika/i18.dart';
 import 'package:pikapika/screens/ComicCollectionsScreen.dart';
 import 'package:pikapika/screens/RankingsScreen.dart';
 import 'package:pikapika/screens/SearchScreen.dart';
+import 'package:pikapika/screens/components/ComicList.dart';
+import 'package:pikapika/screens/components/ComicPager.dart';
 import 'package:pikapika/screens/components/ContentError.dart';
-import 'package:pikapika/basic/Method.dart';
-import '../basic/config/Address.dart';
-import '../basic/config/CategoriesColumnCount.dart';
-import '../basic/config/CategoriesHidden.dart';
-import '../basic/config/CategoriesSort.dart';
-import '../basic/config/IconLoading.dart';
-import 'ComicSubscribesScreen.dart';
-import 'ComicsScreen.dart';
+import 'package:pikapika/screens/components/ContentLoading.dart';
 import 'GamesScreen.dart';
 import 'RandomComicsScreen.dart';
-import 'components/Common.dart';
-import 'components/ContentLoading.dart';
-import 'components/Images.dart';
-import 'components/ListView.dart';
+import 'SearchAuthorScreen.dart';
+import 'components/DownloadComicsScreen.dart';
 
-// 分类
+// 浏览
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({Key? key}) : super(key: key);
 
@@ -38,34 +36,15 @@ class CategoriesScreen extends StatefulWidget {
 }
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
-  late final fsb.SearchBar _searchBar = fsb.SearchBar(
-    hintText: tr('screen.categories.search_hint'),
-    inBar: false,
-    setState: setState,
-    onSubmitted: (value) {
-      if (value.isNotEmpty) {
-        Navigator.push(
-          context,
-          mixRoute(
-            builder: (context) => SearchScreen(keyword: value),
-          ),
-        );
-      }
-    },
-    buildDefaultAppBar: (BuildContext context) {
-      return AppBar(
-        title: Text(tr('app.categories')),
-        actions: [
-          if (!hiddenSubIcon) const IntoComicSubscribesScreenButton(),
-          commonPopMenu(context),
-          addressPopMenu(context),
-          if (!hiddenSubIcon) const ComicSearchAuthorScreenButton(),
-          _searchBar.getSearchAction(context),
-        ],
-      );
-    },
-  );
-
+  int _tab = 0;
+  final _loaded = <int>{0};
+  String? _category;
+  late String _sort = currentPagerAction() == PagerAction.STREAM
+      ? SORT_DEFAULT
+      : SORT_TIME_NEWEST;
+  bool _searchAuthor = false;
+  final _searchController = TextEditingController();
+  final _comicListController = ComicListController();
   late Future<List<Category>> _categoriesFuture = _fetch();
 
   Future<List<Category>> _fetch() async {
@@ -81,198 +60,41 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   void _reloadCategories() {
     setState(() {
-      this._categoriesFuture = _fetch();
+      _categoriesFuture = _fetch();
     });
   }
 
   @override
   void initState() {
     shadowCategoriesEvent.subscribe(_onShadowChange);
-    categoriesColumnCountEvent.subscribe(_setState);
     categoriesSortEvent.subscribe(_onShadowChange);
     categoriesHiddenEvent.subscribe(_onShadowChange);
-    hiddenSubIconEvent.subscribe(_setState);
+    pagerActionEvent.subscribe(_onPagerActionChange);
     super.initState();
   }
 
   @override
   void dispose() {
     shadowCategoriesEvent.unsubscribe(_onShadowChange);
-    categoriesColumnCountEvent.unsubscribe(_setState);
     categoriesSortEvent.unsubscribe(_onShadowChange);
     categoriesHiddenEvent.unsubscribe(_onShadowChange);
-    hiddenSubIconEvent.unsubscribe(_setState);
+    pagerActionEvent.unsubscribe(_onPagerActionChange);
+    _searchController.dispose();
     super.dispose();
+  }
+
+  void _onPagerActionChange(EventArgs? args) {
+    setState(() {});
   }
 
   void _onShadowChange(EventArgs? args) {
     _reloadCategories();
   }
 
-  _setState(_) {
-    setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    var theme = Theme.of(context);
-    var themeBackground = theme.scaffoldBackgroundColor;
-    var shadeBackground = Color.fromARGB(
-      0x11,
-      255 - themeBackground.red,
-      255 - themeBackground.green,
-      255 - themeBackground.blue,
-    );
-    return Scaffold(
-      appBar: _searchBar.build(context),
-      body: Container(
-        color: shadeBackground,
-        child: FutureBuilder(
-          future: _categoriesFuture,
-          builder:
-              ((BuildContext context, AsyncSnapshot<List<Category>> snapshot) {
-            if (snapshot.hasError) {
-              return ContentError(
-                error: snapshot.error,
-                stackTrace: snapshot.stackTrace,
-                onRefresh: () async {
-                  _reloadCategories();
-                },
-              );
-            }
-            if (snapshot.connectionState != ConnectionState.done) {
-              return ContentLoading(label: tr('app.loading'));
-            }
-            //
-            late double blockSize;
-            late double imageSize;
-            late double imageRs;
-            if (categoriesColumnCount == 0) {
-              var size = MediaQuery.of(context).size;
-              var min = size.width < size.height ? size.width : size.height;
-              blockSize = (min ~/ 3).floorToDouble();
-            } else {
-              var size = MediaQuery.of(context).size;
-              var min = size.width;
-              blockSize = (min ~/ categoriesColumnCount).floorToDouble();
-            }
-            imageSize = blockSize - 15;
-            imageRs = imageSize / 10;
-            List<CategoriesItem> items = [];
-            //
-            items.addAll(_buildChannels(imageSize));
-            items.addAll(_buildCategories(snapshot.data!, imageSize));
-            var hidden = getCategoriesHidden();
-            items.removeWhere((e) => hidden.contains(e.title));
-            var names = items.map((e) => e.title).toList();
-            var sort = getCategoriesSort();
-            items.sort((a, b) {
-              var aIndex = sort.indexOf(a.title);
-              var bIndex = sort.indexOf(b.title);
-              if (aIndex == bIndex) {
-                aIndex = names.indexOf(a.title);
-                bIndex = names.indexOf(b.title);
-              }
-              if (aIndex == -1) {
-                return 1;
-              } else if (bIndex == -1) {
-                return -1;
-              } else {
-                return aIndex - bIndex;
-              }
-            });
-            List<Widget> wrapItems = _wrapItems(items, blockSize, imageRs);
-            return PikaListView(
-              children: [
-                Container(height: 20),
-                Wrap(
-                  runSpacing: 20,
-                  alignment: WrapAlignment.spaceAround,
-                  children: wrapItems,
-                ),
-                Container(height: 20),
-              ],
-            );
-          }),
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _wrapItems(
-    List<CategoriesItem> items,
-    double blockSize,
-    double imageRs,
-  ) {
-    List<Widget> list = [];
-
-    append(Widget widget, String title, Function() onTap, {bool convert = false}) {
-      list.add(
-        GestureDetector(
-          onTap: onTap,
-          child: SizedBox(
-            width: blockSize,
-            child: Column(
-              children: [
-                Card(
-                  elevation: .5,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.all(Radius.circular(imageRs)),
-                    child: widget,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(imageRs)),
-                  ),
-                ),
-                Container(height: 5),
-                Center(
-                  child: convert ? CcText(title) : Text(title),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    for (var value in items) {
-      append(value.icon, value.title, value.onTap, convert: value.convert);
-    }
-
-    return list;
-  }
-
-  List<CategoriesItem> _buildCategories(
-    List<Category> cList,
-    double imageSize,
-  ) {
-    List<CategoriesItem> items = [];
-
-    items.add(CategoriesItem(
-      buildSvg('lib/assets/books.svg', imageSize, imageSize, margin: 20),
-      tr('categories.all'),
-      () => _navigateToCategory(null),
-    ));
-
-    items.add(CategoriesItem(
-      Icon(
-        Icons.recommend_outlined,
-        size: imageSize,
-        color: Colors.grey,
-      ),
-      tr('categories.recommend'),
-      () {
-        Navigator.push(
-          context,
-          mixRoute(
-            builder: (context) => const ComicCollectionsScreen(),
-          ),
-        );
-      },
-    ));
-
-    for (var i = 0; i < cList.length; i++) {
-      var c = cList[i];
+  List<String> _visibleCategories(List<Category> categories) {
+    final hidden = getCategoriesHidden();
+    final names = <String>[];
+    for (final c in categories) {
       if (c.isWeb) continue;
       switch (currentShadowCategoriesMode()) {
         case ShadowCategoriesMode.BLACK_LIST:
@@ -282,71 +104,438 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           if (!shadowCategories.contains(c.title)) continue;
           break;
       }
-      items.add(CategoriesItem(
-        RemoteImage(
-          fileServer: c.thumb.fileServer,
-          path: c.thumb.path,
-          width: imageSize,
-          height: imageSize,
-        ),
-        c.title,
-        () => _navigateToCategory(c.title),
-        convert: true,
-      ));
+      if (hidden.contains(c.title)) continue;
+      names.add(c.title);
     }
-
-    return items;
+    final sort = getCategoriesSort();
+    names.sort((a, b) {
+      var aIndex = sort.indexOf(a);
+      var bIndex = sort.indexOf(b);
+      if (aIndex == bIndex) {
+        aIndex = names.indexOf(a);
+        bIndex = names.indexOf(b);
+      }
+      if (aIndex == -1) return 1;
+      if (bIndex == -1) return -1;
+      return aIndex - bIndex;
+    });
+    return names;
   }
 
-  List<CategoriesItem> _buildChannels(double imageSize) {
-    List<CategoriesItem> items = [];
-
-    items.add(CategoriesItem(
-      buildSvg('lib/assets/rankings.svg', imageSize, imageSize,
-          margin: 20, color: Colors.red.shade700),
-      tr('categories.rankings'),
-      () {
-        Navigator.push(
-          context,
-          mixRoute(builder: (context) => const RankingsScreen()),
-        );
-      },
-    ));
-
-    items.add(CategoriesItem(
-      buildSvg('lib/assets/random.svg', imageSize, imageSize,
-          margin: 20, color: Colors.orangeAccent.shade700),
-      tr('categories.random'),
-      () {
-        Navigator.push(
-          context,
-          mixRoute(builder: (context) => const RandomComicsScreen()),
-        );
-      },
-    ));
-
-    items.add(CategoriesItem(
-      buildSvg('lib/assets/gamepad.svg', imageSize, imageSize,
-          margin: 20, color: Colors.blue.shade500),
-      tr('categories.game'),
-      () {
-        Navigator.push(
-          context,
-          mixRoute(builder: (context) => const GamesScreen()),
-        );
-      },
-    ));
-
-    return items;
+  Future<ComicsPage> _load(String sort, int page) {
+    if (currentPagerAction() == PagerAction.CONTROLLER &&
+        _comicListController.selecting) {
+      setState(() {
+        _comicListController.selecting = false;
+      });
+    }
+    return method.comics(sort, page, category: _category ?? '');
   }
 
-  void _navigateToCategory(String? categoryTitle) {
+  void _submitSearch(String value) {
+    final keyword = value.trim();
+    if (keyword.isEmpty) return;
     Navigator.push(
       context,
       mixRoute(
-        builder: (context) => ComicsScreen(category: categoryTitle),
+        builder: (context) => _searchAuthor
+            ? SearchAuthorScreen(author: keyword, category: _category)
+            : SearchScreen(keyword: keyword, category: _category),
       ),
     );
+  }
+
+  void _toggleBatchDownload() {
+    if (!_comicListController.selecting && !isPro) {
+      defaultToast(context, tr('app.pro_required'));
+      return;
+    }
+    setState(() {
+      _comicListController.selecting = !_comicListController.selecting;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Column(
+        children: [
+          SizedBox(height: MediaQuery.paddingOf(context).top),
+          _BrowseTabs(
+            index: _tab,
+            onChanged: (i) => setState(() {
+              _tab = i;
+              _loaded.add(i);
+            }),
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                _buildCategoryTab(),
+                _loaded.contains(1)
+                    ? const RankingsScreen(embedded: true)
+                    : const SizedBox.shrink(),
+                _loaded.contains(2)
+                    ? const RandomComicsScreen(embedded: true)
+                    : const SizedBox.shrink(),
+                _loaded.contains(3)
+                    ? const ComicCollectionsScreen(embedded: true)
+                    : const SizedBox.shrink(),
+                _loaded.contains(4)
+                    ? const GamesScreen(embedded: true)
+                    : const SizedBox.shrink(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryTab() {
+    return FutureBuilder<List<Category>>(
+      future: _categoriesFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ContentError(
+            error: snapshot.error,
+            stackTrace: snapshot.stackTrace,
+            onRefresh: () async => _reloadCategories(),
+          );
+        }
+        if (snapshot.connectionState != ConnectionState.done) {
+          return ContentLoading(label: tr('app.loading'));
+        }
+        final categories = _visibleCategories(snapshot.data ?? const []);
+        if (_category != null && !categories.contains(_category)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() => _category = null);
+          });
+        }
+        return Column(
+          children: [
+            if (_comicListController.selecting)
+              _selectBar()
+            else
+              _filterRow(categories),
+            Expanded(
+              child: ComicPager(
+                key: ValueKey('browse:${_category ?? ''}:$_sort'),
+                fetchPage: _load,
+                comicListController: _comicListController,
+                hideSort: true,
+                sort: _sort,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _selectBar() {
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          const Spacer(),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _comicListController.selecting = false;
+              });
+            },
+            child: Text(tr('app.cancel')),
+          ),
+          TextButton(
+            onPressed: () => _comicListController.selectAll(),
+            child: Text(tr('app.select_all')),
+          ),
+          TextButton(
+            onPressed: () async {
+              var list = _comicListController.selected;
+              if (list.isEmpty) {
+                defaultToast(context, tr('app.please_select_comic'));
+                return;
+              }
+              list = list.toList();
+              setState(() {
+                _comicListController.selecting = false;
+              });
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (BuildContext context) {
+                    return DownloadComicsScreen(list);
+                  },
+                ),
+              );
+            },
+            child: Text(tr('app.confirm')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterRow(List<String> categories) {
+    final scheme = Theme.of(context).colorScheme;
+    final minCategoryWidth = 22 + 8 + _hanWidth(context, 3);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+      child: Row(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: minCategoryWidth,
+              maxWidth: 148,
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                isDense: true,
+                isExpanded: true,
+                icon: const SizedBox.shrink(),
+                iconSize: 0,
+                value: _category ?? '',
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: _categoryLabel(tr('categories.all')),
+                  ),
+                  for (final name in categories)
+                    DropdownMenuItem(
+                      value: name,
+                      child: _categoryLabel(ccConvert(name)),
+                    ),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _category = (value == null || value.isEmpty) ? null : value;
+                  });
+                },
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isDense: true,
+              value: _sort,
+              items: [
+                for (final item in _shortSortItems)
+                  DropdownMenuItem(value: item.$1, child: Text(item.$2)),
+              ],
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() => _sort = value);
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: tr('components.common.batch_download'),
+            onPressed: _toggleBatchDownload,
+            icon: Icon(
+              Icons.library_add_check_outlined,
+              color: isPro ? null : Colors.grey,
+            ),
+          ),
+          Expanded(
+            child: SizedBox(
+              height: 36,
+              child: TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onSubmitted: _submitSearch,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: _searchAuthor
+                      ? tr('screen.search_author.search_hint')
+                      : tr('screen.categories.search_hint'),
+                  prefixIcon: IconButton(
+                    tooltip: _searchAuthor
+                        ? tr('screen.search_author.title')
+                        : tr('screen.categories.search_hint'),
+                    icon: Icon(
+                      _searchAuthor ? Icons.person_search : Icons.search,
+                      size: 20,
+                    ),
+                    onPressed: () =>
+                        setState(() => _searchAuthor = !_searchAuthor),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 40,
+                    minHeight: 36,
+                  ),
+                  filled: true,
+                  fillColor: scheme.primary.withValues(alpha: 0.08),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(
+                      color: scheme.outline.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(
+                      color: scheme.outline.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: scheme.primary),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<(String, String)> get _shortSortItems => [
+    (SORT_DEFAULT, tr('screen.categories.sort_default')),
+    (SORT_TIME_NEWEST, tr('screen.categories.sort_time_newest')),
+    (SORT_TIME_OLDEST, tr('screen.categories.sort_time_oldest')),
+    (SORT_LIKE_MOST, tr('screen.categories.sort_like')),
+    (SORT_GIVE_MOST, tr('screen.categories.sort_view')),
+  ];
+
+  Widget _categoryLabel(String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.filter_alt_outlined, size: 18),
+        const SizedBox(width: 6),
+        ConstrainedBox(
+          constraints: BoxConstraints(minWidth: _hanWidth(context, 3)),
+          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
+  }
+
+  double _hanWidth(BuildContext context, int count) {
+    final painter = TextPainter(
+      text: TextSpan(text: '汉' * count, style: const TextStyle(fontSize: 14)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    return painter.width;
+  }
+}
+
+class _BrowseTabs extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  const _BrowseTabs({required this.index, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = [
+      tr('app.categories'),
+      tr('categories.rank'),
+      tr('categories.random_short'),
+      tr('categories.recommend'),
+      tr('categories.game_short'),
+    ];
+    const icons = [
+      Icons.category_outlined,
+      Icons.leaderboard_outlined,
+      Icons.casino_outlined,
+      Icons.recommend_outlined,
+      Icons.sports_esports_outlined,
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showIcon = _fitsIconAndText(
+          context,
+          labels,
+          constraints.maxWidth,
+        );
+        final scheme = Theme.of(context).colorScheme;
+        return SizedBox(
+          height: 46,
+          child: Row(
+            children: [
+              for (var i = 0; i < labels.length; i++)
+                Expanded(
+                  child: InkWell(
+                    onTap: () => onChanged(i),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (showIcon) ...[
+                              Icon(
+                                icons[i],
+                                size: 16,
+                                color: i == index
+                                    ? scheme.primary
+                                    : scheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Flexible(
+                              child: Text(
+                                labels[i],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: i == index
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: i == index
+                                      ? scheme.onSurface
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: i == index ? 18 : 0,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: scheme.primary,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  bool _fitsIconAndText(
+    BuildContext context,
+    List<String> labels,
+    double maxWidth,
+  ) {
+    const style = TextStyle(fontSize: 14, fontWeight: FontWeight.w700);
+    final scaler = MediaQuery.textScalerOf(context);
+    var needed = 16.0;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      needed += 16 + 4 + painter.width + 12;
+    }
+    return needed <= maxWidth;
   }
 }
 

@@ -48,31 +48,33 @@ class DownloadInfoCard extends StatelessWidget {
       color: iconColor,
     );
     List<dynamic> categories = json.decode(task.categories);
+    final cover = task.thumbLocalPath == ""
+        ? RemoteImage(
+            fileServer: task.thumbFileServer,
+            path: task.thumbPath,
+            width: imageWidth,
+            height: imageHeight,
+          )
+        : DownloadImage(
+            path: task.thumbLocalPath,
+            width: imageWidth,
+            height: imageHeight,
+          );
     return Container(
-      padding: const EdgeInsets.all(5),
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: theme.dividerColor,
-          ),
-        ),
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.only(right: 10),
-            child: task.thumbLocalPath == ""
-                ? RemoteImage(
-                    fileServer: task.thumbFileServer,
-                    path: task.thumbPath,
-                    width: imageWidth,
-                    height: imageHeight,
-                  )
-                : DownloadImage(
-                    path: task.thumbLocalPath,
-                    width: imageWidth,
-                    height: imageHeight,
-                  ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: cover,
+            ),
           ),
           Expanded(
             child: Row(
