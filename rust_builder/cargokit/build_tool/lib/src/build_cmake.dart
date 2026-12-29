@@ -36,5 +36,24 @@ class BuildCMake {
             .copySync(path.join(Environment.outputDir, lib.finalFileName));
       }
     }
+    _copyOnnxLibraries(libs);
+  }
+
+  /// ONNX Runtime 附带的动态库（如 libwebgpu_dawn.so）放进 onnx_libs，由应用的 CMake 打包。
+  void _copyOnnxLibraries(List<Artifact> libs) {
+    final output = Directory(path.join(Environment.outputDir, 'onnx_libs'));
+    if (output.existsSync()) output.deleteSync(recursive: true);
+    output.createSync(recursive: true);
+    if (libs.isEmpty) return;
+    final own = libs.map((lib) => lib.finalFileName).toSet();
+    for (final entry in Directory(path.dirname(libs.first.path)).listSync()) {
+      final name = path.basename(entry.path);
+      if (own.contains(name) || !FileSystemEntity.isFileSync(entry.path)) {
+        continue;
+      }
+      if (name.endsWith('.dll') || name.contains('.so')) {
+        File(entry.path).copySync(path.join(output.path, name));
+      }
+    }
   }
 }

@@ -6,11 +6,6 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-
-            
-
-            /// 简体与繁体转换。`mode` 为 `s2t` 或 `t2s`，其它值原样返回。
-String  convertZh({required String mode , required String text }) => RustLib.instance.api.crateApiConvertConvertZh(mode: mode, text: text);
-
-            
-            
+/// 简体与繁体转换。`mode` 为 `s2t` 或 `t2s`，其它值原样返回。
+String convertZh({required String mode, required String text}) =>
+    RustLib.instance.api.crateApiConvertConvertZh(mode: mode, text: text);

@@ -179,7 +179,13 @@ class RustBuilder {
 
   Future<Map<String, String>> _buildEnvironment() async {
     if (target.android == null) {
-      return {};
+      // ONNX Runtime 预编译库按这两个版本构建，更低会缺符号。
+      return {
+        if (target.rust.contains('apple-ios'))
+          'IPHONEOS_DEPLOYMENT_TARGET': '15.1',
+        if (target.rust.contains('apple-darwin'))
+          'MACOSX_DEPLOYMENT_TARGET': '13.4',
+      };
     } else {
       final sdkPath = environment.androidSdkPath;
       final ndkVersion = environment.androidNdkVersion;

@@ -7,28 +7,29 @@ import '../frb_generated.dart';
 import '../pro/dto.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+Future<ProInfoAll> proInfoAll() => RustLib.instance.api.crateApiProProInfoAll();
 
-            
+Future<void> reloadPro() => RustLib.instance.api.crateApiProReloadPro();
 
-            Future<ProInfoAll>  proInfoAll() => RustLib.instance.api.crateApiProProInfoAll();
+Future<String> getProServerName() =>
+    RustLib.instance.api.crateApiProGetProServerName();
 
-Future<void>  reloadPro() => RustLib.instance.api.crateApiProReloadPro();
+Future<void> setProServerName({required String serverName}) =>
+    RustLib.instance.api.crateApiProSetProServerName(serverName: serverName);
 
-Future<String>  getProServerName() => RustLib.instance.api.crateApiProGetProServerName();
+Future<void> inputCdKey({required String cdKey}) =>
+    RustLib.instance.api.crateApiProInputCdKey(cdKey: cdKey);
 
-Future<void>  setProServerName({required String serverName }) => RustLib.instance.api.crateApiProSetProServerName(serverName: serverName);
+Future<String> referralCall({required String payload}) =>
+    RustLib.instance.api.crateApiProReferralCall(payload: payload);
 
-Future<void>  inputCdKey({required String cdKey }) => RustLib.instance.api.crateApiProInputCdKey(cdKey: cdKey);
+Future<void> setPatAccessKey({required String accessKey}) =>
+    RustLib.instance.api.crateApiProSetPatAccessKey(accessKey: accessKey);
 
-Future<String>  referralCall({required String payload }) => RustLib.instance.api.crateApiProReferralCall(payload: payload);
+Future<void> reloadPatAccount() =>
+    RustLib.instance.api.crateApiProReloadPatAccount();
 
-Future<void>  setPatAccessKey({required String accessKey }) => RustLib.instance.api.crateApiProSetPatAccessKey(accessKey: accessKey);
+Future<void> bindThisAccount() =>
+    RustLib.instance.api.crateApiProBindThisAccount();
 
-Future<void>  reloadPatAccount() => RustLib.instance.api.crateApiProReloadPatAccount();
-
-Future<void>  bindThisAccount() => RustLib.instance.api.crateApiProBindThisAccount();
-
-Future<void>  clearPat() => RustLib.instance.api.crateApiProClearPat();
-
-            
-            
+Future<void> clearPat() => RustLib.instance.api.crateApiProClearPat();

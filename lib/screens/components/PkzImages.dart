@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:pikapika/basic/Method.dart';
 import 'dart:ui' as ui;
 import 'Images.dart';
-import 'dart:typed_data';
 
 // 从本地加载图片
 class PkzImageProvider extends ImageProvider<PkzImageProvider> {
   final String pkzPath;
   final String path;
   final double scale;
+  final bool process;
 
-  PkzImageProvider(this.pkzPath, this.path, {this.scale = 1.0});
+  PkzImageProvider(this.pkzPath, this.path, {this.scale = 1.0, this.process = false});
 
   @override
   ImageStreamCompleter loadImage(
@@ -31,7 +31,7 @@ class PkzImageProvider extends ImageProvider<PkzImageProvider> {
 
   Future<ui.Codec> _loadAsync(PkzImageProvider key) async {
     assert(key == this);
-    return ui.instantiateImageCodec(await method.loadPkzFile(pkzPath, path));
+    return ui.instantiateImageCodec(await method.loadPkzFile(pkzPath, path, process: process, reading: ''));
   }
 
   @override
@@ -40,11 +40,12 @@ class PkzImageProvider extends ImageProvider<PkzImageProvider> {
     final PkzImageProvider typedOther = other;
     return pkzPath == typedOther.pkzPath &&
         path == typedOther.path &&
-        scale == typedOther.scale;
+        scale == typedOther.scale &&
+        process == typedOther.process;
   }
 
   @override
-  int get hashCode => Object.hash(pkzPath, path, scale);
+  int get hashCode => Object.hash(pkzPath, path, scale, process);
 
   @override
   String toString() => '$runtimeType('
@@ -89,15 +90,10 @@ class _PkzImageState extends State<PkzImage> {
     if (_mock) {
       return buildMock(widget.width, widget.height);
     }
-    return Image(
+    return RetryImage(
       image: PkzImageProvider(widget.pkzPath, widget.path),
       width: widget.width,
       height: widget.height,
-      errorBuilder: (a, b, c) {
-        print("$b");
-        print("$c");
-        return buildError(widget.width, widget.height);
-      },
       fit: widget.fit,
     );
   }
@@ -111,6 +107,7 @@ class PkzLoadingImage extends StatefulWidget {
   final double? height;
   final BoxFit fit;
   final Function(Size)? onTrueSize;
+  final bool process;
 
   const PkzLoadingImage({
     Key? key,
@@ -120,6 +117,7 @@ class PkzLoadingImage extends StatefulWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.onTrueSize,
+    this.process = false,
   }) : super(key: key);
 
   @override
@@ -128,27 +126,25 @@ class PkzLoadingImage extends StatefulWidget {
 
 class _PkzLoadingImageState extends State<PkzLoadingImage> {
   late bool _mock;
-  late Future<Uint8List> data;
 
   @override
   void initState() {
     _mock = widget.path == "";
-    if (!_mock) {
-      data = () async {
-        final data = await method.loadPkzFile(widget.pkzPath, widget.path);
-        if (widget.onTrueSize != null) {
-          var decodedImage = await decodeImageFromList(data);
-          widget.onTrueSize!(
-            Size(
-              decodedImage.width.toDouble(),
-              decodedImage.height.toDouble(),
-            ),
-          );
-        }
-        return data;
-      }();
-    }
+    if (!_mock) _noteSize();
     super.initState();
+  }
+
+  /// 报告图片尺寸。取图失败时由下面的图片显示错误。
+  Future<void> _noteSize() async {
+    if (widget.onTrueSize == null) return;
+    try {
+      final image = await decodeImageFromList(await method.loadPkzFile(widget.pkzPath, widget.path, process: widget.process, reading: ''));
+      if (mounted) {
+        widget.onTrueSize!(Size(image.width.toDouble(), image.height.toDouble()));
+      }
+    } catch (err) {
+      print("$err");
+    }
   }
 
   @override
@@ -156,16 +152,12 @@ class _PkzLoadingImageState extends State<PkzLoadingImage> {
     if (_mock) {
       return buildMock(widget.width, widget.height);
     }
-    return Image(
-      image: PkzImageProvider(widget.pkzPath, widget.path),
+    return RetryImage(
+      image: PkzImageProvider(widget.pkzPath, widget.path, process: widget.process),
       width: widget.width,
       height: widget.height,
-      errorBuilder: (a, b, c) {
-        print("$b");
-        print("$c");
-        return buildError(widget.width, widget.height);
-      },
       fit: widget.fit,
+      onRetry: _noteSize,
     );
   }
 }

@@ -8,37 +8,71 @@ import '../frb_generated.dart';
 import '../pica/dto.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `download_body`
 
-            // These functions are ignored because they are not marked as `pub`: `download_body`
+Future<bool> downloadRunning() =>
+    RustLib.instance.api.crateApiDownloadDownloadRunning();
 
+Future<void> setDownloadRunning({required bool running}) =>
+    RustLib.instance.api.crateApiDownloadSetDownloadRunning(running: running);
 
-            Future<bool>  downloadRunning() => RustLib.instance.api.crateApiDownloadDownloadRunning();
+Future<void> createDownload({
+  required ComicInfo comic,
+  required List<Ep> episodes,
+}) => RustLib.instance.api.crateApiDownloadCreateDownload(
+  comic: comic,
+  episodes: episodes,
+);
 
-Future<void>  setDownloadRunning({required bool running }) => RustLib.instance.api.crateApiDownloadSetDownloadRunning(running: running);
+Future<void> addDownload({
+  required ComicInfo comic,
+  required List<Ep> episodes,
+}) => RustLib.instance.api.crateApiDownloadAddDownload(
+  comic: comic,
+  episodes: episodes,
+);
 
-Future<void>  createDownload({required ComicInfo comic , required List<Ep> episodes }) => RustLib.instance.api.crateApiDownloadCreateDownload(comic: comic, episodes: episodes);
+Future<DownloadComic?> loadDownloadComic({required String comicId}) =>
+    RustLib.instance.api.crateApiDownloadLoadDownloadComic(comicId: comicId);
 
-Future<void>  addDownload({required ComicInfo comic , required List<Ep> episodes }) => RustLib.instance.api.crateApiDownloadAddDownload(comic: comic, episodes: episodes);
+Future<List<DownloadComic>> allDownloads({
+  required String search,
+  required String customFolder,
+}) => RustLib.instance.api.crateApiDownloadAllDownloads(
+  search: search,
+  customFolder: customFolder,
+);
 
-Future<DownloadComic?>  loadDownloadComic({required String comicId }) => RustLib.instance.api.crateApiDownloadLoadDownloadComic(comicId: comicId);
+Future<List<String>> allCustomFolders() =>
+    RustLib.instance.api.crateApiDownloadAllCustomFolders();
 
-Future<List<DownloadComic>>  allDownloads({required String search , required String customFolder }) => RustLib.instance.api.crateApiDownloadAllDownloads(search: search, customFolder: customFolder);
+Future<void> deleteDownloadComic({required String comicId}) =>
+    RustLib.instance.api.crateApiDownloadDeleteDownloadComic(comicId: comicId);
 
-Future<List<String>>  allCustomFolders() => RustLib.instance.api.crateApiDownloadAllCustomFolders();
+Future<void> moveDownloadComic({
+  required List<String> comicIdList,
+  required String customFolder,
+}) => RustLib.instance.api.crateApiDownloadMoveDownloadComic(
+  comicIdList: comicIdList,
+  customFolder: customFolder,
+);
 
-Future<void>  deleteDownloadComic({required String comicId }) => RustLib.instance.api.crateApiDownloadDeleteDownloadComic(comicId: comicId);
+Future<List<DownloadEp>> downloadEpList({required String comicId}) =>
+    RustLib.instance.api.crateApiDownloadDownloadEpList(comicId: comicId);
 
-Future<void>  moveDownloadComic({required List<String> comicIdList , required String customFolder }) => RustLib.instance.api.crateApiDownloadMoveDownloadComic(comicIdList: comicIdList, customFolder: customFolder);
+Future<List<DownloadPicture>> downloadPicturesByEpId({required String epId}) =>
+    RustLib.instance.api.crateApiDownloadDownloadPicturesByEpId(epId: epId);
 
-Future<List<DownloadEp>>  downloadEpList({required String comicId }) => RustLib.instance.api.crateApiDownloadDownloadEpList(comicId: comicId);
+Future<void> resetAllDownloads() =>
+    RustLib.instance.api.crateApiDownloadResetAllDownloads();
 
-Future<List<DownloadPicture>>  downloadPicturesByEpId({required String epId }) => RustLib.instance.api.crateApiDownloadDownloadPicturesByEpId(epId: epId);
+Future<void> downloadAll({required List<String> comicIds}) =>
+    RustLib.instance.api.crateApiDownloadDownloadAll(comicIds: comicIds);
 
-Future<void>  resetAllDownloads() => RustLib.instance.api.crateApiDownloadResetAllDownloads();
-
-Future<void>  downloadAll({required List<String> comicIds }) => RustLib.instance.api.crateApiDownloadDownloadAll(comicIds: comicIds);
-
-Future<void>  convertImageToJpeg100({required String path , required String dir }) => RustLib.instance.api.crateApiDownloadConvertImageToJpeg100(path: path, dir: dir);
-
-            
-            
+Future<void> convertImageToJpeg100({
+  required String path,
+  required String dir,
+}) => RustLib.instance.api.crateApiDownloadConvertImageToJpeg100(
+  path: path,
+  dir: dir,
+);

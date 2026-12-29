@@ -158,6 +158,8 @@ class AndroidEnvironment {
       cxxFlagsKey: cxxFlagsValue,
       ranlibKey: ranlibValue,
       rustFlagsKey: rustFlagsValue,
+      // ONNX Runtime 默认依赖 libc++_shared.so，安装包里没有它。
+      'ORT_CXX_STDLIB': 'c++_static',
       linkerKey: selfPath,
       // Recognized by main() so we know when we're acting as a wrapper
       '_CARGOKIT_NDK_LINK_TARGET': targetArg,

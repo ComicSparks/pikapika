@@ -7,40 +7,138 @@ import '../frb_generated.dart';
 import '../pica/dto.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+Future<List<Category>> categories() =>
+    RustLib.instance.api.crateApiComicCategories();
 
-            
+Future<ComicsPage> comics({
+  required String sort,
+  required PlatformInt64 page,
+  required String category,
+  required String tag,
+  required String author,
+  required String creatorId,
+  required String chineseTeam,
+}) => RustLib.instance.api.crateApiComicComics(
+  sort: sort,
+  page: page,
+  category: category,
+  tag: tag,
+  author: author,
+  creatorId: creatorId,
+  chineseTeam: chineseTeam,
+);
 
-            Future<List<Category>>  categories() => RustLib.instance.api.crateApiComicCategories();
+Future<ComicsPage> searchComics({
+  required String keyword,
+  required String sort,
+  required PlatformInt64 page,
+  required List<String> categories,
+}) => RustLib.instance.api.crateApiComicSearchComics(
+  keyword: keyword,
+  sort: sort,
+  page: page,
+  categories: categories,
+);
 
-Future<ComicsPage>  comics({required String sort , required PlatformInt64 page , required String category , required String tag , required String author , required String creatorId , required String chineseTeam }) => RustLib.instance.api.crateApiComicComics(sort: sort, page: page, category: category, tag: tag, author: author, creatorId: creatorId, chineseTeam: chineseTeam);
+Future<List<ComicSimple>> randomComics() =>
+    RustLib.instance.api.crateApiComicRandomComics();
 
-Future<ComicsPage>  searchComics({required String keyword , required String sort , required PlatformInt64 page , required List<String> categories }) => RustLib.instance.api.crateApiComicSearchComics(keyword: keyword, sort: sort, page: page, categories: categories);
+Future<List<ComicSimple>> leaderboard({required String boardType}) =>
+    RustLib.instance.api.crateApiComicLeaderboard(boardType: boardType);
 
-Future<List<ComicSimple>>  randomComics() => RustLib.instance.api.crateApiComicRandomComics();
+Future<ComicInfo> comicInfo({
+  required String comicId,
+  required bool ignoreHistory,
+}) => RustLib.instance.api.crateApiComicComicInfo(
+  comicId: comicId,
+  ignoreHistory: ignoreHistory,
+);
 
-Future<List<ComicSimple>>  leaderboard({required String boardType }) => RustLib.instance.api.crateApiComicLeaderboard(boardType: boardType);
+Future<EpPage> comicEpPage({
+  required String comicId,
+  required PlatformInt64 page,
+}) =>
+    RustLib.instance.api.crateApiComicComicEpPage(comicId: comicId, page: page);
 
-Future<ComicInfo>  comicInfo({required String comicId , required bool ignoreHistory }) => RustLib.instance.api.crateApiComicComicInfo(comicId: comicId, ignoreHistory: ignoreHistory);
+Future<PicturePage> comicPicturePageWithQuality({
+  required String comicId,
+  required PlatformInt64 epOrder,
+  required PlatformInt64 page,
+  required String quality,
+}) => RustLib.instance.api.crateApiComicComicPicturePageWithQuality(
+  comicId: comicId,
+  epOrder: epOrder,
+  page: page,
+  quality: quality,
+);
 
-Future<EpPage>  comicEpPage({required String comicId , required PlatformInt64 page }) => RustLib.instance.api.crateApiComicComicEpPage(comicId: comicId, page: page);
+Future<String> switchLike({required String comicId}) =>
+    RustLib.instance.api.crateApiComicSwitchLike(comicId: comicId);
 
-Future<PicturePage>  comicPicturePageWithQuality({required String comicId , required PlatformInt64 epOrder , required PlatformInt64 page , required String quality }) => RustLib.instance.api.crateApiComicComicPicturePageWithQuality(comicId: comicId, epOrder: epOrder, page: page, quality: quality);
+Future<String> switchFavourite({required String comicId}) =>
+    RustLib.instance.api.crateApiComicSwitchFavourite(comicId: comicId);
 
-Future<String>  switchLike({required String comicId }) => RustLib.instance.api.crateApiComicSwitchLike(comicId: comicId);
+Future<ComicsPage> favouriteComics({
+  required String sort,
+  required PlatformInt64 page,
+}) => RustLib.instance.api.crateApiComicFavouriteComics(sort: sort, page: page);
 
-Future<String>  switchFavourite({required String comicId }) => RustLib.instance.api.crateApiComicSwitchFavourite(comicId: comicId);
+Future<List<ComicSimple>> recommendation({required String comicId}) =>
+    RustLib.instance.api.crateApiComicRecommendation(comicId: comicId);
 
-Future<ComicsPage>  favouriteComics({required String sort , required PlatformInt64 page }) => RustLib.instance.api.crateApiComicFavouriteComics(sort: sort, page: page);
+Future<List<Collection>> collections() =>
+    RustLib.instance.api.crateApiComicCollections();
 
-Future<List<ComicSimple>>  recommendation({required String comicId }) => RustLib.instance.api.crateApiComicRecommendation(comicId: comicId);
+Future<RemoteImageData> remoteImageData({
+  required String fileServer,
+  required String path,
+  required bool process,
+  required String reading,
+}) => RustLib.instance.api.crateApiComicRemoteImageData(
+  fileServer: fileServer,
+  path: path,
+  process: process,
+  reading: reading,
+);
 
-Future<List<Collection>>  collections() => RustLib.instance.api.crateApiComicCollections();
+/// 翻译一页在线图片，返回叠加层用的 JSON。
+Future<String> translateRemoteImage({
+  required String fileServer,
+  required String path,
+  required String reading,
+}) => RustLib.instance.api.crateApiComicTranslateRemoteImage(
+  fileServer: fileServer,
+  path: path,
+  reading: reading,
+);
 
-Future<RemoteImageData>  remoteImageData({required String fileServer , required String path }) => RustLib.instance.api.crateApiComicRemoteImageData(fileServer: fileServer, path: path);
+Future<void> remoteImagePreload({
+  required String fileServer,
+  required String path,
+}) => RustLib.instance.api.crateApiComicRemoteImagePreload(
+  fileServer: fileServer,
+  path: path,
+);
 
-Future<void>  remoteImagePreload({required String fileServer , required String path }) => RustLib.instance.api.crateApiComicRemoteImagePreload(fileServer: fileServer, path: path);
+Future<String> downloadImagePath({
+  required String path,
+  required bool process,
+  required String reading,
+}) => RustLib.instance.api.crateApiComicDownloadImagePath(
+  path: path,
+  process: process,
+  reading: reading,
+);
 
-Future<String>  downloadImagePath({required String path }) => RustLib.instance.api.crateApiComicDownloadImagePath(path: path);
+/// 翻译一页已下载图片，返回叠加层用的 JSON。
+Future<String> translateDownloadImage({
+  required String path,
+  required String reading,
+}) => RustLib.instance.api.crateApiComicTranslateDownloadImage(
+  path: path,
+  reading: reading,
+);
 
-            
-            
+/// 关闭阅读器或切换章节时调用，放弃这个编号还在排队的加工和翻译。
+void endReading({required String reading}) =>
+    RustLib.instance.api.crateApiComicEndReading(reading: reading);

@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pikapika/basic/Cross.dart';
+import 'package:pikapika/basic/config/OnnxModels.dart';
 import 'package:pikapika/basic/config/Version.dart';
 import 'package:pikapika/screens/components/Badge.dart';
 
@@ -92,6 +93,8 @@ class _AboutScreenState extends State<AboutScreen> {
                     height: 1.3,
                   ),
                 ),
+                if (onnxNotice != null)
+                  Text(onnxNotice!, style: const TextStyle(height: 1.3)),
                 Text.rich(
                   TextSpan(
                     children: [

@@ -6,16 +6,14 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+void metricsNote({required String name}) =>
+    RustLib.instance.api.crateApiMetricsMetricsNote(name: name);
 
-            
+void metricsSetVersion({required String version}) =>
+    RustLib.instance.api.crateApiMetricsMetricsSetVersion(version: version);
 
-            void  metricsNote({required String name }) => RustLib.instance.api.crateApiMetricsMetricsNote(name: name);
+void metricsSetLocale({required String locale}) =>
+    RustLib.instance.api.crateApiMetricsMetricsSetLocale(locale: locale);
 
-void  metricsSetVersion({required String version }) => RustLib.instance.api.crateApiMetricsMetricsSetVersion(version: version);
-
-void  metricsSetLocale({required String locale }) => RustLib.instance.api.crateApiMetricsMetricsSetLocale(locale: locale);
-
-Future<void>  metricsFlush() => RustLib.instance.api.crateApiMetricsMetricsFlush();
-
-            
-            
+Future<void> metricsFlush() =>
+    RustLib.instance.api.crateApiMetricsMetricsFlush();

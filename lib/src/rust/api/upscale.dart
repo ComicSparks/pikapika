@@ -6,65 +6,107 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `blocking`
 
-            
+/// 列出可用 GPU。软件光栅器不在列表里，独立显卡排在前面。
+Future<List<UpscaleGpu>> listUpscaleGpus() =>
+    RustLib.instance.api.crateApiUpscaleListUpscaleGpus();
 
-            /// 列出可用 GPU。软件光栅器不在列表里，独立显卡排在前面。
-Future<List<UpscaleGpu>>  listUpscaleGpus() => RustLib.instance.api.crateApiUpscaleListUpscaleGpus();
-
-/// 把 RGBA 放大到目标尺寸。GPU 失败时这一张改用 CPU，不改用户保存的设备。
+/// 把 RGBA 放大到目标尺寸。GPU 失败时返回错误，不改用 CPU。
 /// 请求的 GPU 已经不在时返回 `gpu-missing`。
-Future<UpscaleRgbaOut>  upscaleRgba({required List<int> rgba , required int width , required int height , required int targetWidth , required int targetHeight , required String method , required String param , required String device , required int gpuVendor , required int gpuDevice , required String gpuName , required String gpuBackend }) => RustLib.instance.api.crateApiUpscaleUpscaleRgba(rgba: rgba, width: width, height: height, targetWidth: targetWidth, targetHeight: targetHeight, method: method, param: param, device: device, gpuVendor: gpuVendor, gpuDevice: gpuDevice, gpuName: gpuName, gpuBackend: gpuBackend);
+Future<UpscaleRgbaOut> upscaleRgba({
+  required List<int> rgba,
+  required int width,
+  required int height,
+  required int targetWidth,
+  required int targetHeight,
+  required String method,
+  required String param,
+  required String device,
+  required int gpuVendor,
+  required int gpuDevice,
+  required String gpuName,
+  required String gpuBackend,
+}) => RustLib.instance.api.crateApiUpscaleUpscaleRgba(
+  rgba: rgba,
+  width: width,
+  height: height,
+  targetWidth: targetWidth,
+  targetHeight: targetHeight,
+  method: method,
+  param: param,
+  device: device,
+  gpuVendor: gpuVendor,
+  gpuDevice: gpuDevice,
+  gpuName: gpuName,
+  gpuBackend: gpuBackend,
+);
 
-            class UpscaleGpu  {
-                final String name;
-final String backend;
-final int vendor;
-final int device;
-final String kind;
+/// 把当前屏幕物理尺寸交给 Rust。取图时用它判断要不要超分。
+void noteUpscaleView({required int width, required int height}) => RustLib
+    .instance
+    .api
+    .crateApiUpscaleNoteUpscaleView(width: width, height: height);
 
-                const UpscaleGpu({required this.name ,required this.backend ,required this.vendor ,required this.device ,required this.kind ,});
+/// ONNX 模型管理。请求和返回都是 JSON，命令见 `onnx::command`。
+Future<String> onnxCommand({required String request}) =>
+    RustLib.instance.api.crateApiUpscaleOnnxCommand(request: request);
 
-                
-                
+class UpscaleGpu {
+  final String name;
+  final String backend;
+  final int vendor;
+  final int device;
+  final String kind;
 
-                
-        @override
-        int get hashCode => name.hashCode^backend.hashCode^vendor.hashCode^device.hashCode^kind.hashCode;
-        
+  const UpscaleGpu({
+    required this.name,
+    required this.backend,
+    required this.vendor,
+    required this.device,
+    required this.kind,
+  });
 
-                
-        @override
-        bool operator ==(Object other) =>
-            identical(this, other) ||
-            other is UpscaleGpu &&
-                runtimeType == other.runtimeType
-                && name == other.name&& backend == other.backend&& vendor == other.vendor&& device == other.device&& kind == other.kind;
-        
-            }
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      backend.hashCode ^
+      vendor.hashCode ^
+      device.hashCode ^
+      kind.hashCode;
 
-class UpscaleRgbaOut  {
-                final int width;
-final int height;
-final Uint8List rgba;
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UpscaleGpu &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          backend == other.backend &&
+          vendor == other.vendor &&
+          device == other.device &&
+          kind == other.kind;
+}
 
-                const UpscaleRgbaOut({required this.width ,required this.height ,required this.rgba ,});
+class UpscaleRgbaOut {
+  final int width;
+  final int height;
+  final Uint8List rgba;
 
-                
-                
+  const UpscaleRgbaOut({
+    required this.width,
+    required this.height,
+    required this.rgba,
+  });
 
-                
-        @override
-        int get hashCode => width.hashCode^height.hashCode^rgba.hashCode;
-        
+  @override
+  int get hashCode => width.hashCode ^ height.hashCode ^ rgba.hashCode;
 
-                
-        @override
-        bool operator ==(Object other) =>
-            identical(this, other) ||
-            other is UpscaleRgbaOut &&
-                runtimeType == other.runtimeType
-                && width == other.width&& height == other.height&& rgba == other.rgba;
-        
-            }
-            
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UpscaleRgbaOut &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height &&
+          rgba == other.rgba;
+}

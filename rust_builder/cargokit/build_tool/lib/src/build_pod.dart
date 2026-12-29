@@ -59,6 +59,14 @@ class BuildPod {
 
     // If there is static lib, use it and link it with pod
     if (staticLibs.isNotEmpty) {
+      // ONNX Runtime 静态库里有内容相同的 .o，-force_load 时会重复符号。
+      final cargokitDir = Platform.environment['CARGOKIT_DIR'];
+      if (cargokitDir != null) {
+        final script = path.join(cargokitDir, 'dedupe_static_archive.py');
+        for (final lib in staticLibs) {
+          runCommand('python3', [script, lib.path]);
+        }
+      }
       final finalTargetFile = path.join(outputDir, "lib$libName.a");
       performLipo(finalTargetFile, staticLibs.map((e) => e.path));
     } else {
