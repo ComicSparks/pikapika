@@ -52,7 +52,10 @@ class BuildCMake {
         continue;
       }
       if (name.endsWith('.dll') || name.contains('.so')) {
-        File(entry.path).copySync(path.join(output.path, name));
+        // ort 的 copy-dylibs 会把 DirectML.dll 做成符号链接。
+        // Windows 上 Dart 的 copySync 跟不过去，会报找不到文件。
+        final source = File(entry.path).resolveSymbolicLinksSync();
+        File(source).copySync(path.join(output.path, name));
       }
     }
   }
