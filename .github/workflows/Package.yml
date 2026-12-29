@@ -77,6 +77,19 @@ jobs:
         with:
           workspaces: rust
 
+      - name: Cache CocoaPods
+        if: matrix.target == 'ios' || matrix.target == 'macos'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            macos/Pods
+            ~/.cocoapods
+            ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-pods-${{ hashFiles('ios/Podfile.lock', 'macos/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
       - name: Setup Flutter
         if: matrix.target != 'linux-arm64'
         uses: subosito/flutter-action@v2
