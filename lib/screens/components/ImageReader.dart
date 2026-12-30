@@ -55,7 +55,7 @@ import '../FilePhotoViewScreen.dart';
 import 'Images.dart';
 import 'reader_page.dart';
 import 'reader_wheel.dart';
-import 'translate_overlay.dart';
+import 'reading_session.dart';
 
 ///////////////
 
@@ -476,20 +476,22 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
     if (_listVolume) {
       addVolumeListen();
     }
-    readerSideInsetListenable.addListener(_onSideInsetChanged);
-    readerImageGapListenable.addListener(_onSideInsetChanged);
+    _reading.sizes.addListener(_onLayoutChanged);
+    readerSideInsetListenable.addListener(_onLayoutChanged);
+    readerImageGapListenable.addListener(_onLayoutChanged);
     super.initState();
   }
 
-  void _onSideInsetChanged() {
+  void _onLayoutChanged() {
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _reading.close();
-    readerSideInsetListenable.removeListener(_onSideInsetChanged);
-    readerImageGapListenable.removeListener(_onSideInsetChanged);
+    _reading.sizes.removeListener(_onLayoutChanged);
+    readerSideInsetListenable.removeListener(_onLayoutChanged);
+    readerImageGapListenable.removeListener(_onLayoutChanged);
     _readerControllerEvent.unsubscribe(_onPageControl);
     if (_listVolume) {
       delVolumeListen();
@@ -573,18 +575,25 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
   late int _current;
   late int _slider;
   bool? _hasNextEpCache;
+
+  /// 一屏的页数。
+  int get _spread => 1;
+
   late final _reading = ReadingSession(
     [
       for (final image in widget.struct.images)
-        readerPageKey(
+        readerPageLoader(
           pkzPath: image.pkzFile?.pkzPath,
           pkzInner: image.pkzFile?.path,
           downloadPath: image.downloadLocalPath,
           fileServer: image.fileServer,
           path: image.path,
+          width: image.width,
+          height: image.height,
         ),
     ],
     current: _startIndex,
+    spread: _spread,
   );
 
   void _initCurrent() {
@@ -609,26 +618,13 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
     }
   }
 
-  Widget _readerPage(ReaderImageInfo item) => ReaderPageImage(
-        pkzPath: item.pkzFile?.pkzPath,
-        pkzInner: item.pkzFile?.path,
-        downloadPath: item.downloadLocalPath,
-        fileServer: item.fileServer,
-        path: item.path,
-      );
-
-  void _preloadPage(int index) {
-    if (index < 0 || index >= widget.struct.images.length) return;
+  /// 正在显示的图，还没有取到时重新取原图。
+  Future<String> _shownFile(int index) async {
+    final path = _reading.pages[index].path;
+    if (path != null) return path;
     final item = widget.struct.images[index];
-    preloadReaderPage(
-      context,
-      pkzPath: item.pkzFile?.pkzPath,
-      pkzInner: item.pkzFile?.path,
-      downloadPath: item.downloadLocalPath,
-      fileServer: item.fileServer,
-      path: item.path,
-      session: _reading,
-    );
+    if (item.downloadLocalPath != null) return method.downloadImagePath(item.downloadLocalPath!);
+    return (await method.remoteImageData(item.fileServer, item.path)).finalPath;
   }
 
   // 与显示有关的方法
@@ -636,7 +632,7 @@ abstract class _ImageReaderContentState extends State<_ImageReaderContent> {
   @override
   Widget build(BuildContext context) {
     noteUpscaleView(context);
-    return ReadingScope(session: _reading, child: _buildReader());
+    return _buildReader();
   }
 
   Widget _buildReader() {
@@ -1639,7 +1635,6 @@ class _SettingPanelState extends State<_SettingPanel> {
 
 class _WebToonReaderState extends _ImageReaderContentState {
   var _controllerTime = DateTime.now().millisecondsSinceEpoch + 400;
-  late final List<Size?> _trueSizes = [];
   late final zoomable.ItemScrollController _itemScrollController;
   late final zoomable.ItemPositionsListener _itemPositionsListener;
   late final zoomable.ScrollOffsetController _scrollOffsetController;
@@ -1649,19 +1644,6 @@ class _WebToonReaderState extends _ImageReaderContentState {
 
   @override
   void initState() {
-    for (var e in widget.struct.images) {
-      if (e.pkzFile != null &&
-          e.width != null &&
-          e.height != null &&
-          e.width! > 0 &&
-          e.height! > 0) {
-        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
-      } else if (e.downloadLocalPath != null) {
-        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
-      } else {
-        _trueSizes.add(null);
-      }
-    }
     _itemScrollController = zoomable.ItemScrollController();
     _itemPositionsListener = zoomable.ItemPositionsListener.create();
     _itemPositionsListener.itemPositions.addListener(_onListCurrentChange);
@@ -1782,7 +1764,8 @@ class _WebToonReaderState extends _ImageReaderContentState {
         List<Widget> _images = [];
         for (var index = 0; index < widget.struct.images.length; index++) {
           late Size renderSize;
-          if (_trueSizes[index] != null) {
+          final trueSize = _reading.pages[index].size;
+          if (trueSize != null) {
             if (widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM) {
               final contentWidth = readerSideFrame(
                 verticalReader: true,
@@ -1791,15 +1774,15 @@ class _WebToonReaderState extends _ImageReaderContentState {
               renderSize = Size(
                 contentWidth,
                 contentWidth *
-                    _trueSizes[index]!.height /
-                    _trueSizes[index]!.width,
+                    trueSize.height /
+                    trueSize.width,
               );
             } else {
               final maxHeight = _webToonHorizontalHeight(constraints);
               renderSize = Size(
                 maxHeight *
-                    _trueSizes[index]!.width /
-                    _trueSizes[index]!.height,
+                    trueSize.width /
+                    trueSize.height,
                 maxHeight,
               );
             }
@@ -1809,40 +1792,19 @@ class _WebToonReaderState extends _ImageReaderContentState {
                 verticalReader: true,
                 viewport: Size(constraints.maxWidth, constraints.maxHeight),
               ).fit(constraints.maxWidth);
-              renderSize = Size(contentWidth, contentWidth / 2);
+              renderSize = Size(contentWidth, contentWidth * readerPageRatio);
             } else {
               // ReaderDirection.LEFT_TO_RIGHT
               // ReaderDirection.RIGHT_TO_LEFT
-              renderSize = Size(
-                constraints.maxWidth / 2,
-                _webToonHorizontalHeight(constraints),
-              );
+              final height = _webToonHorizontalHeight(constraints);
+              renderSize = Size(height / readerPageRatio, height);
             }
           }
-          var currentIndex = index;
-          onTrueSize(Size size) {
-            if (_trueSizes[currentIndex] == size) return;
-            setState(() {
-              _trueSizes[currentIndex] = size;
-            });
-          }
 
-          var e = widget.struct.images[index];
           _images.add(ReaderWebToonPage(
-            key: ValueKey(readerPageKey(
-              pkzPath: e.pkzFile?.pkzPath,
-              pkzInner: e.pkzFile?.path,
-              downloadPath: e.downloadLocalPath,
-              fileServer: e.fileServer,
-              path: e.path,
-            )),
-            pkzPath: e.pkzFile?.pkzPath,
-            pkzInner: e.pkzFile?.path,
-            downloadPath: e.downloadLocalPath,
-            fileServer: e.fileServer,
-            path: e.path,
+            _reading.pages[index],
+            key: ValueKey(index),
             size: renderSize,
-            onTrueSize: onTrueSize,
           ));
         }
         return zoomable.ZoomablePositionedList.separated(
@@ -1914,7 +1876,6 @@ void resetWebToonImages() => resetReaderPages();
 
 class _WebToonZoomReaderState extends _ImageReaderContentState {
   var _controllerTime = DateTime.now().millisecondsSinceEpoch + 400;
-  late final List<Size?> _trueSizes = [];
   late final zoomable.ItemScrollController _itemScrollController;
   late final zoomable.ScrollOffsetController _scrollOffsetController;
   late final zoomable.ItemPositionsListener _itemPositionsListener;
@@ -1924,19 +1885,6 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
 
   @override
   void initState() {
-    for (var e in widget.struct.images) {
-      if (e.pkzFile != null &&
-          e.width != null &&
-          e.height != null &&
-          e.width! > 0 &&
-          e.height! > 0) {
-        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
-      } else if (e.downloadLocalPath != null) {
-        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
-      } else {
-        _trueSizes.add(null);
-      }
-    }
     _itemScrollController = zoomable.ItemScrollController();
     _scrollOffsetController = zoomable.ScrollOffsetController();
     _itemPositionsListener = zoomable.ItemPositionsListener.create();
@@ -2056,7 +2004,8 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
         List<Widget> _images = [];
         for (var index = 0; index < widget.struct.images.length; index++) {
           late Size renderSize;
-          if (_trueSizes[index] != null) {
+          final trueSize = _reading.pages[index].size;
+          if (trueSize != null) {
             if (widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM) {
               final contentWidth = readerSideFrame(
                 verticalReader: true,
@@ -2065,15 +2014,15 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
               renderSize = Size(
                 contentWidth,
                 contentWidth *
-                    _trueSizes[index]!.height /
-                    _trueSizes[index]!.width,
+                    trueSize.height /
+                    trueSize.width,
               );
             } else {
               final maxHeight = _webToonHorizontalHeight(constraints);
               renderSize = Size(
                 maxHeight *
-                    _trueSizes[index]!.width /
-                    _trueSizes[index]!.height,
+                    trueSize.width /
+                    trueSize.height,
                 maxHeight,
               );
             }
@@ -2083,38 +2032,17 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
                 verticalReader: true,
                 viewport: Size(constraints.maxWidth, constraints.maxHeight),
               ).fit(constraints.maxWidth);
-              renderSize = Size(contentWidth, contentWidth / 2);
+              renderSize = Size(contentWidth, contentWidth * readerPageRatio);
             } else {
-              renderSize = Size(
-                constraints.maxWidth / 2,
-                _webToonHorizontalHeight(constraints),
-              );
+              final height = _webToonHorizontalHeight(constraints);
+              renderSize = Size(height / readerPageRatio, height);
             }
           }
-          var currentIndex = index;
-          onTrueSize(Size size) {
-            if (_trueSizes[currentIndex] == size) return;
-            setState(() {
-              _trueSizes[currentIndex] = size;
-            });
-          }
 
-          var e = widget.struct.images[index];
           _images.add(ReaderWebToonPage(
-            key: ValueKey(readerPageKey(
-              pkzPath: e.pkzFile?.pkzPath,
-              pkzInner: e.pkzFile?.path,
-              downloadPath: e.downloadLocalPath,
-              fileServer: e.fileServer,
-              path: e.path,
-            )),
-            pkzPath: e.pkzFile?.pkzPath,
-            pkzInner: e.pkzFile?.path,
-            downloadPath: e.downloadLocalPath,
-            fileServer: e.fileServer,
-            path: e.path,
+            _reading.pages[index],
+            key: ValueKey(index),
             size: renderSize,
-            onTrueSize: onTrueSize,
           ));
         }
         return zoomable.ZoomablePositionedList.separated(
@@ -2195,7 +2123,6 @@ class _WebToonZoomReaderState extends _ImageReaderContentState {
 
 class _ListViewReaderState extends _ImageReaderContentState
     with SingleTickerProviderStateMixin {
-  final List<Size?> _trueSizes = [];
   final _transformationController = TransformationController();
   late TapDownDetails _doubleTapDetails;
   late final _animationController = AnimationController(
@@ -2208,19 +2135,6 @@ class _ListViewReaderState extends _ImageReaderContentState
   @override
   void initState() {
     _scrollController.addListener(_onScroll);
-    for (var e in widget.struct.images) {
-      if (e.pkzFile != null &&
-          e.width != null &&
-          e.height != null &&
-          e.width! > 0 &&
-          e.height! > 0) {
-        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
-      } else if (e.downloadLocalPath != null) {
-        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
-      } else {
-        _trueSizes.add(null);
-      }
-    }
     super.initState();
   }
 
@@ -2307,7 +2221,8 @@ class _ListViewReaderState extends _ImageReaderContentState
         List<Widget> _images = [];
         for (var index = 0; index < widget.struct.images.length; index++) {
           late Size renderSize;
-          if (_trueSizes[index] != null) {
+          final trueSize = _reading.pages[index].size;
+          if (trueSize != null) {
             if (widget.pagerDirection == ReaderDirection.TOP_TO_BOTTOM) {
               final contentWidth = readerSideFrame(
                 verticalReader: true,
@@ -2316,8 +2231,8 @@ class _ListViewReaderState extends _ImageReaderContentState
               renderSize = Size(
                 contentWidth,
                 contentWidth *
-                    _trueSizes[index]!.height /
-                    _trueSizes[index]!.width,
+                    trueSize.height /
+                    trueSize.width,
               );
             } else {
               var maxHeight = constraints.maxHeight -
@@ -2330,8 +2245,8 @@ class _ListViewReaderState extends _ImageReaderContentState
               ).fit(maxHeight);
               renderSize = Size(
                 maxHeight *
-                    _trueSizes[index]!.width /
-                    _trueSizes[index]!.height,
+                    trueSize.width /
+                    trueSize.height,
                 maxHeight,
               );
             }
@@ -2341,44 +2256,22 @@ class _ListViewReaderState extends _ImageReaderContentState
                 verticalReader: true,
                 viewport: Size(constraints.maxWidth, constraints.maxHeight),
               ).fit(constraints.maxWidth);
-              renderSize = Size(contentWidth, contentWidth / 2);
+              renderSize = Size(contentWidth, contentWidth * readerPageRatio);
             } else {
               // ReaderDirection.LEFT_TO_RIGHT
               // ReaderDirection.RIGHT_TO_LEFT
-              renderSize =
-                  Size(
-                constraints.maxWidth / 2,
-                readerSideFrame(
+              final height = readerSideFrame(
                   verticalReader: false,
                   viewport: Size(constraints.maxWidth, constraints.maxHeight),
-                ).fit(constraints.maxHeight),
-              );
+                ).fit(constraints.maxHeight);
+              renderSize = Size(height / readerPageRatio, height);
             }
           }
-          var currentIndex = index;
-          onTrueSize(Size size) {
-            if (_trueSizes[currentIndex] == size) return;
-            setState(() {
-              _trueSizes[currentIndex] = size;
-            });
-          }
 
-          var e = widget.struct.images[index];
           _images.add(ReaderWebToonPage(
-            key: ValueKey(readerPageKey(
-              pkzPath: e.pkzFile?.pkzPath,
-              pkzInner: e.pkzFile?.path,
-              downloadPath: e.downloadLocalPath,
-              fileServer: e.fileServer,
-              path: e.path,
-            )),
-            pkzPath: e.pkzFile?.pkzPath,
-            pkzInner: e.pkzFile?.path,
-            downloadPath: e.downloadLocalPath,
-            fileServer: e.fileServer,
-            path: e.path,
+            _reading.pages[index],
+            key: ValueKey(index),
             size: renderSize,
-            onTrueSize: onTrueSize,
           ));
         }
         var list = ListView.builder(
@@ -2497,7 +2390,6 @@ class _GalleryReaderState extends _ImageReaderContentState {
     // 需要先初始化 super._startIndex 才能使用, 所以在上面
     _pageController = PageController(initialPage: super._startIndex);
     _wheel = _newPageWheel(_wheelTurn);
-    _preloadJump(super._startIndex, init: true);
   }
 
   Future<void> _wheelTurn(int direction) {
@@ -2509,7 +2401,6 @@ class _GalleryReaderState extends _ImageReaderContentState {
     if (index == current) return Future.value();
     if (readerWheelNoAnimation()) {
       _pageController.jumpToPage(index);
-      _preloadJump(index);
       return Future.value();
     }
     return _pageController
@@ -2517,8 +2408,7 @@ class _GalleryReaderState extends _ImageReaderContentState {
           index,
           duration: const Duration(milliseconds: 400),
           curve: Curves.ease,
-        )
-        .then((_) => _preloadJump(index));
+        );
   }
 
   @override
@@ -2541,7 +2431,6 @@ class _GalleryReaderState extends _ImageReaderContentState {
         curve: Curves.ease,
       );
     }
-    _preloadJump(index);
   }
 
   @override
@@ -2550,35 +2439,12 @@ class _GalleryReaderState extends _ImageReaderContentState {
   @override
   void _needScrollBackward() {}
 
-  _preloadJump(int index, {bool init = false}) {
-    fn() {
-      for (var i = index - 1; i < index + 3; i++) {
-        _preloadPage(i);
-      }
-    }
-
-    if (init) {
-      WidgetsBinding.instance?.addPostFrameCallback((_) => fn());
-    } else {
-      fn();
-    }
-  }
-
   Future _onLongPress() async {
     if (_current >= 0 && _current < widget.struct.images.length) {
       var item = widget.struct.images[_current];
       if (item.pkzFile != null) {
         return;
       }
-      Future<String> load() async {
-        var item = widget.struct.images[_current];
-        if (item.downloadLocalPath != null) {
-          return method.downloadImagePath(item.downloadLocalPath!, process: true, reading: _reading.id);
-        }
-        var data = await method.remoteImageData(item.fileServer, item.path, process: true, reading: _reading.id);
-        return data.finalPath;
-      }
-
       String? choose = await chooseListDialog(context, tr('app.please_choose'), [tr('app.preview_image'), tr('app.save_image')]);
       if (choose == null) {
         return;
@@ -2586,7 +2452,7 @@ class _GalleryReaderState extends _ImageReaderContentState {
 
       if (choose == tr('app.preview_image')) {
         try {
-          var file = await load();
+          var file = await _shownFile(_current);
           Navigator.of(context).push(mixRoute(
             builder: (context) => FilePhotoViewScreen(file),
           ));
@@ -2595,7 +2461,7 @@ class _GalleryReaderState extends _ImageReaderContentState {
         }
       } else if (choose == tr('app.save_image')) {
         try {
-          var file = await load();
+          var file = await _shownFile(_current);
           saveImage(file, context);
         } catch (e) {
           defaultToast(context, tr('components.image_reader.image_load_failed'));
@@ -2626,7 +2492,7 @@ class _GalleryReaderState extends _ImageReaderContentState {
                 constraints,
                 verticalReader: vertical,
               ),
-              child: _readerPage(widget.struct.images[index]),
+              child: ReaderPageImage(_reading.pages[index]),
             );
           },
         ),
@@ -2639,9 +2505,6 @@ class _GalleryReaderState extends _ImageReaderContentState {
         currentAutoFullScreenOnForward() &&
         !widget.struct.fullScreen) {
       widget.struct.onFullScreenChange(true);
-    }
-    for (var i = to; i < to + 3; i++) {
-      _preloadPage(i);
     }
     // 包含一个下一章, 假设5张图片 0,1,2,3,4 length=5, 下一章=5
     if (to >= 0 && to < widget.struct.images.length) {
@@ -2734,9 +2597,11 @@ class _GalleryReaderState extends _ImageReaderContentState {
 ///////////////////////////////////////////////////////////////////////////////
 
 class _TwoPageGalleryReaderState extends _ImageReaderContentState {
+  @override
+  int get _spread => 2;
+
   late PageController _pageController;
   var _controllerTime = DateTime.now().millisecondsSinceEpoch + 400;
-  late final List<Size?> _trueSizes = [];
   List<PhotoViewGalleryPageOptions> options = [];
   late PhotoViewGallery _view;
   late final ReaderWheel _wheel;
@@ -2749,19 +2614,6 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
   @override
   void initState() {
     // 需要先初始化 super._startIndex 才能使用, 所以在上面
-    for (var e in widget.struct.images) {
-      if (e.pkzFile != null &&
-          e.width != null &&
-          e.height != null &&
-          e.width! > 0 &&
-          e.height! > 0) {
-        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
-      } else if (e.downloadLocalPath != null) {
-        _trueSizes.add(Size(e.width!.toDouble(), e.height!.toDouble()));
-      } else {
-        _trueSizes.add(null);
-      }
-    }
     super.initState();
     _pageController = PageController(initialPage: super._startIndex ~/ 2);
     _wheel = _newPageWheel(_wheelTurn);
@@ -2819,7 +2671,7 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
                       alignment: leftAlignment,
                       child: leftIndex < 0
                           ? Image.asset('lib/assets/0.png', fit: BoxFit.contain)
-                          : _readerPage(widget.struct.images[leftIndex]),
+                          : ReaderPageImage(_reading.pages[leftIndex]),
                     ),
                   ),
                   Expanded(
@@ -2827,7 +2679,7 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
                       alignment: rightAlignment,
                       child: rightIndex == null
                           ? Image.asset('lib/assets/0.png', fit: BoxFit.contain)
-                          : _readerPage(widget.struct.images[rightIndex]),
+                          : ReaderPageImage(_reading.pages[rightIndex]),
                     ),
                   ),
                 ],
@@ -2850,7 +2702,6 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
       scaleStateChangedCallback: (state) => _wheelScale = state,
       backgroundDecoration: BoxDecoration(color: readerBackgroundColorObj),
     );
-    _preloadJump(super._startIndex, init: true);
   }
 
   @override
@@ -2891,7 +2742,6 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
         curve: Curves.ease,
       );
     }
-    _preloadJump(index);
   }
 
   @override
@@ -2902,20 +2752,6 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
   @override
   void _needScrollForward() {
     // TODO: implement _needScrollForward
-  }
-
-  _preloadJump(int index, {bool init = false}) {
-    fn() {
-      for (var i = index - 2; i < index + 5; i++) {
-        _preloadPage(i);
-      }
-    }
-
-    if (init) {
-      WidgetsBinding.instance?.addPostFrameCallback((_) => fn());
-    } else {
-      fn();
-    }
   }
 
   @override
@@ -2948,10 +2784,6 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
         currentAutoFullScreenOnForward() &&
         !widget.struct.fullScreen) {
       widget.struct.onFullScreenChange(true);
-    }
-    // 提前加载
-    for (var i = toIndex + 2; i < toIndex + 5; i++) {
-      _preloadPage(i);
     }
     // 包含一个下一章, 假设5张图片 0,1,2,3,4 length=5, 下一章=5
     if (to >= 0 && to < widget.struct.images.length) {
@@ -2999,20 +2831,20 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
   }
 
   Future _onLongPress() async {
-    List<ReaderImageInfo> matchImages = [];
+    List<int> matchImages = [];
     if (_current >= 0 && _current < widget.struct.images.length) {
       var item = widget.struct.images[_current];
       if (item.pkzFile != null) {
         return;
       }
-      matchImages.add(item);
+      matchImages.add(_current);
     }
     if (_current + 1 >= 0 && _current + 1 < widget.struct.images.length) {
       var item = widget.struct.images[_current + 1];
       if (item.pkzFile != null) {
         return;
       }
-      matchImages.add(item);
+      matchImages.add(_current + 1);
     }
     if (matchImages.isEmpty) {
       return;
@@ -3022,14 +2854,8 @@ class _TwoPageGalleryReaderState extends _ImageReaderContentState {
       return;
     }
     if (choose == tr('components.image_reader.save_image_in_this_page')) {
-        for (var item in matchImages) {
-          if (item.downloadLocalPath != null) {
-            var file = await method.downloadImagePath(item.downloadLocalPath!, process: true, reading: _reading.id);
-            saveImage(file, context);
-          } else {
-            var data = await method.remoteImageData(item.fileServer, item.path, process: true, reading: _reading.id);
-            saveImage(data.finalPath, context);
-          }
+        for (final index in matchImages) {
+          saveImage(await _shownFile(index), context);
         }
     }
   }

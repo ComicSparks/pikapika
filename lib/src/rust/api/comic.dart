@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 import '../pica/dto.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `reader_params`
+
 Future<List<Category>> categories() =>
     RustLib.instance.api.crateApiComicCategories();
 
@@ -101,6 +103,24 @@ Future<RemoteImageData> remoteImageData({
   reading: reading,
 );
 
+/// 一页最先显示的图：处理过的直接返回结果，否则只取原图。
+Future<PageSource> readerPageSource({
+  required ReaderPageRef page,
+  required String reading,
+}) => RustLib.instance.api.crateApiComicReaderPageSource(
+  page: page,
+  reading: reading,
+);
+
+/// 原图已经显示后超分或加工，返回要显示的文件。
+Future<String> readerPageProcess({
+  required ReaderPageRef page,
+  required String reading,
+}) => RustLib.instance.api.crateApiComicReaderPageProcess(
+  page: page,
+  reading: reading,
+);
+
 /// 翻译一页在线图片，返回叠加层用的 JSON。
 Future<String> translateRemoteImage({
   required String fileServer,
@@ -139,6 +159,6 @@ Future<String> translateDownloadImage({
   reading: reading,
 );
 
-/// 关闭阅读器或切换章节时调用，放弃这个编号还在排队的加工和翻译。
+/// 关闭阅读器或切换章节时调用，放弃这个编号还在排队的加工和翻译。滚远时传一页的编号。
 void endReading({required String reading}) =>
     RustLib.instance.api.crateApiComicEndReading(reading: reading);

@@ -79,6 +79,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PkzComicViewLog dco_decode_box_autoadd_pkz_comic_view_log(dynamic raw);
 
   @protected
+  ReaderPageRef dco_decode_box_autoadd_reader_page_ref(dynamic raw);
+
+  @protected
   ViewLog dco_decode_box_autoadd_view_log(dynamic raw);
 
   @protected
@@ -273,6 +276,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ViewLog? dco_decode_opt_box_autoadd_view_log(dynamic raw);
 
   @protected
+  PageSource dco_decode_page_source(dynamic raw);
+
+  @protected
   Picture dco_decode_picture(dynamic raw);
 
   @protected
@@ -304,6 +310,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProInfoPat dco_decode_pro_info_pat(dynamic raw);
+
+  @protected
+  ReaderPageRef dco_decode_reader_page_ref(dynamic raw);
 
   @protected
   (String, String) dco_decode_record_string_string(dynamic raw);
@@ -388,6 +397,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PkzComicViewLog sse_decode_box_autoadd_pkz_comic_view_log(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ReaderPageRef sse_decode_box_autoadd_reader_page_ref(
     SseDeserializer deserializer,
   );
 
@@ -618,6 +632,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ViewLog? sse_decode_opt_box_autoadd_view_log(SseDeserializer deserializer);
 
   @protected
+  PageSource sse_decode_page_source(SseDeserializer deserializer);
+
+  @protected
   Picture sse_decode_picture(SseDeserializer deserializer);
 
   @protected
@@ -649,6 +666,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProInfoPat sse_decode_pro_info_pat(SseDeserializer deserializer);
+
+  @protected
+  ReaderPageRef sse_decode_reader_page_ref(SseDeserializer deserializer);
 
   @protected
   (String, String) sse_decode_record_string_string(
@@ -753,6 +773,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_pkz_comic_view_log(
     PkzComicViewLog self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_reader_page_ref(
+    ReaderPageRef self,
     SseSerializer serializer,
   );
 
@@ -1051,6 +1077,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_page_source(PageSource self, SseSerializer serializer);
+
+  @protected
   void sse_encode_picture(Picture self, SseSerializer serializer);
 
   @protected
@@ -1085,6 +1114,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_pro_info_pat(ProInfoPat self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_reader_page_ref(ReaderPageRef self, SseSerializer serializer);
 
   @protected
   void sse_encode_record_string_string(

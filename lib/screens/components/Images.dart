@@ -454,11 +454,12 @@ Widget buildLoading(double? width, double? height) {
 }
 
 Widget buildFile(String file, double? width, double? height,
-    {BoxFit fit = BoxFit.cover, BuildContext? context}) {
+    {BoxFit fit = BoxFit.cover, BuildContext? context, bool gapless = false}) {
   var image = Image(
     image: ResourceFileImageProvider(file),
     width: width,
     height: height,
+    gaplessPlayback: gapless,
     errorBuilder: (a, b, c) {
       print("$b");
       print("$c");

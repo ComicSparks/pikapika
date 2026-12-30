@@ -1048,6 +1048,42 @@ class MyCommentsPage {
           docs == other.docs;
 }
 
+/// 一页最先显示的图。宽高是原图的，读不出来时是 0；`pending` 表示还要再处理；`overlay` 是已经缓存的译文。
+class PageSource {
+  final String path;
+  final int width;
+  final int height;
+  final bool pending;
+  final String overlay;
+
+  const PageSource({
+    required this.path,
+    required this.width,
+    required this.height,
+    required this.pending,
+    required this.overlay,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      pending.hashCode ^
+      overlay.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PageSource &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          width == other.width &&
+          height == other.height &&
+          pending == other.pending &&
+          overlay == other.overlay;
+}
+
 class Picture {
   final String id;
   final RemoteImageInfo media;
@@ -1099,6 +1135,46 @@ class PicturePage {
           page == other.page &&
           pages == other.pages &&
           docs == other.docs;
+}
+
+/// 阅读页的来源。PKZ、已下载、在线三种，用不到的为空串。`temp_dir` 放 PKZ 里取出的原图。
+class ReaderPageRef {
+  final String pkzPath;
+  final String pkzInner;
+  final String downloadPath;
+  final String fileServer;
+  final String path;
+  final String tempDir;
+
+  const ReaderPageRef({
+    required this.pkzPath,
+    required this.pkzInner,
+    required this.downloadPath,
+    required this.fileServer,
+    required this.path,
+    required this.tempDir,
+  });
+
+  @override
+  int get hashCode =>
+      pkzPath.hashCode ^
+      pkzInner.hashCode ^
+      downloadPath.hashCode ^
+      fileServer.hashCode ^
+      path.hashCode ^
+      tempDir.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ReaderPageRef &&
+          runtimeType == other.runtimeType &&
+          pkzPath == other.pkzPath &&
+          pkzInner == other.pkzInner &&
+          downloadPath == other.downloadPath &&
+          fileServer == other.fileServer &&
+          path == other.path &&
+          tempDir == other.tempDir;
 }
 
 class RemoteImageData {

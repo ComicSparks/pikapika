@@ -191,7 +191,6 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
   Object? _error;
   Timer? _timer;
   bool _importing = false;
-  final _switching = <String>{};
 
   @override
   void initState() {
@@ -208,14 +207,14 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
   Future<void> _refresh() async {
     try {
       await loadTranslateSettings();
+      await loadImageProcessCache();
       final state = await loadOnnxState();
       if (!mounted) return;
       setState(() {
         _state = state;
         _error = null;
       });
-      final running = state.catalog.any((item) => item.running) ||
-          state.models.any((model) => model.testing || model.waiting);
+      final running = state.catalog.any((item) => item.running);
       if (!running) {
         _timer?.cancel();
         _timer = null;
@@ -267,34 +266,6 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
     } else {
       await stopOnnxProcessEngine();
     }
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _chooseDevice(OnnxModel model) async {
-    Widget option(BuildContext context, bool gpu, String title, String? detail) => SimpleDialogOption(
-          onPressed: () => Navigator.of(context).pop(gpu),
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(title),
-            subtitle: detail == null ? null : Text(detail, maxLines: 6, overflow: TextOverflow.ellipsis),
-            trailing: model.gpu == gpu ? const Icon(Icons.check) : null,
-          ),
-        );
-    final gpu = await showDialog<bool>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(onnxText('device')),
-        children: [
-          option(context, false, 'CPU', onnxGpu.isEmpty ? onnxText('gpu_none') : null),
-          if (onnxGpu.isNotEmpty) option(context, true, 'GPU: $onnxGpu', onnxGpuDetail(model)),
-        ],
-      ),
-    );
-    if (gpu == null || gpu == model.gpu || !mounted) return;
-    setState(() => _switching.add(model.id));
-    final ok = await _run('device', {'id': model.id, 'gpu': gpu});
-    _switching.remove(model.id);
-    if (ok) imageProcessChanged();
     if (mounted) setState(() {});
   }
 
@@ -352,49 +323,68 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
       ),
     );
     if (picked == null) return;
-    if (key == 'imageTranslateMode' && picked != 'local') {
-      if (!await _ensureTranslateReady(mode: picked, model: imageTranslateModel)) return;
+    if (key == 'imageProcessCache') {
+      await saveImageProcessCache(int.parse(picked));
+      if (mounted) setState(() {});
+      return;
     }
     await saveTranslateSetting(key, picked);
     if (mounted) setState(() {});
   }
 
-  Future<void> _selectOnline(String mode) async {
-    if (!await _ensureTranslateReady(mode: mode, model: imageTranslateModel)) return;
-    await saveTranslateSetting('imageTranslateMode', mode);
+  /// 选翻译接口，或者一个已安装的本地模型。组件没下载全时提示还缺哪些。
+  Future<void> _selectTranslate(String mode, String model) async {
+    if (!await _ensureTranslateReady(mode: mode, model: model)) return;
+    await saveTranslateChoice(mode, model);
     if (mounted) setState(() {});
   }
 
-  Widget _onlineChoice(String mode, String title) {
-    final selected = imageTranslateMode == mode;
-    return ListTile(
-      leading: Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_off,
-        color: selected ? Theme.of(context).colorScheme.primary : null,
-      ),
-      title: Text(title),
-      onTap: () => _selectOnline(mode),
-    );
-  }
+  Widget _choice(String title, bool selected, VoidCallback onTap) => ListTile(
+        leading: Icon(
+          selected ? Icons.radio_button_checked : Icons.radio_button_off,
+          color: selected ? Theme.of(context).colorScheme.primary : null,
+        ),
+        title: Text(title),
+        onTap: onTap,
+      );
 
-  List<Widget> _onlineConfig() => [
+  Widget _online(String mode, String title) => _choice(
+        onnxText(title),
+        imageTranslateMode == mode,
+        () => _selectTranslate(mode, imageTranslateModel),
+      );
+
+  /// 各接口的设置，不管选的是哪个都列出来。
+  List<Widget> _apiSettings() => [
         _configTile(
           icon: Icons.link,
-          title: onnxText('online_url'),
+          title: '${onnxText('mode_online')} · ${onnxText('online_url')}',
           subtitle: imageTranslateUrl.isEmpty ? onnxText('online_hint') : imageTranslateUrl,
           onTap: () => _editText(onnxText('online_url'), 'imageTranslateUrl', imageTranslateUrl),
         ),
         _configTile(
           icon: Icons.key,
-          title: onnxText('online_key'),
+          title: '${onnxText('mode_online')} · ${onnxText('online_key')}',
           subtitle: imageTranslateKey.isEmpty ? '' : '••••',
           onTap: () => _editText(onnxText('online_key'), 'imageTranslateKey', imageTranslateKey),
         ),
         _configTile(
           icon: Icons.smart_toy_outlined,
-          title: onnxText('online_model'),
+          title: '${onnxText('mode_online')} · ${onnxText('online_model')}',
           subtitle: imageTranslateApiModel,
           onTap: () => _editText(onnxText('online_model'), 'imageTranslateApiModel', imageTranslateApiModel),
+        ),
+        _configTile(
+          icon: Icons.key,
+          title: onnxText('deepl_key'),
+          subtitle: imageTranslateDeepLKey.isEmpty ? '' : '••••',
+          onTap: () => _editText(onnxText('deepl_key'), 'imageTranslateDeepLKey', imageTranslateDeepLKey),
+        ),
+        _configTile(
+          icon: Icons.key,
+          title: onnxText('google_key'),
+          subtitle: imageTranslateGoogleKey.isEmpty ? '' : '••••',
+          onTap: () => _editText(onnxText('google_key'), 'imageTranslateGoogleKey', imageTranslateGoogleKey),
         ),
       ];
 
@@ -405,7 +395,6 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
     required VoidCallback onTap,
   }) {
     return ListTile(
-      contentPadding: const EdgeInsets.fromLTRB(32, 0, 16, 0),
       leading: Icon(icon),
       title: Text(title),
       subtitle: subtitle.isEmpty ? null : Text(subtitle),
@@ -514,6 +503,7 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
       ),
     );
     if (picked == null) return;
+    if (picked == 'lama' && !await _ensureLamaReady()) return;
     if (picked != 'custom') {
       await saveTranslateSetting('imageTranslateErase', picked);
       if (mounted) setState(() {});
@@ -528,6 +518,45 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
     final hex = '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
     await saveTranslateSetting('imageTranslateErase', hex);
     if (mounted) setState(() {});
+  }
+
+
+  Future<bool> _ensureLamaReady() async {
+    if (onnxLamaReady(_state)) return true;
+    if (!mounted) return false;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(onnxText('translate_need_title')),
+        content: Text(onnxText('lama_need')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
+        ],
+      ),
+    );
+    return false;
+  }
+
+  Future<void> _pickCache() async {
+    await _pickSetting(onnxText('cache'), '$imageProcessCache', [
+      ('${3600 * 24}', onnxText('cache_1')),
+      ('${3600 * 24 * 3}', onnxText('cache_3')),
+      ('${3600 * 24 * 7}', onnxText('cache_7')),
+      ('${3600 * 24 * 30}', onnxText('cache_30')),
+    ], 'imageProcessCache');
+  }
+
+  Future<void> _clearCache() async {
+    if (!await _confirm(context, onnxText('cache_clear_ask'))) return;
+    try {
+      await cleanImageProcessCache(0);
+      if (mounted) _toast(context, onnxText('cache_cleared'));
+    } catch (err) {
+      if (mounted) _toast(context, errorText(err));
+    }
   }
 
   Future<void> _editText(String title, String key, String value) async {
@@ -545,7 +574,6 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
     final state = _state;
     final processModels = state?.models.where((model) => model.isProcess).toList() ?? const <OnnxModel>[];
     final translateModels = state?.models.where((model) => model.isTranslate).toList() ?? const <OnnxModel>[];
-    final componentModels = state?.models.where((model) => !model.isProcess && !model.isTranslate).toList() ?? const <OnnxModel>[];
     return Scaffold(
       appBar: AppBar(title: Text(onnxText('title'))),
       body: state == null
@@ -586,50 +614,42 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
                     onTap: _importing ? null : () => _import(translate: false),
                   ),
                   _label(onnxText('section_translate')),
-                  ListTile(
-                    leading: Icon(
-                      !imageTranslate
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      color: !imageTranslate
-                          ? Theme.of(context).colorScheme.primary
-                          : null,
+                  _choice(onnxText('translate_none'), !imageTranslate, () async {
+                    await saveTranslateChoice('local', '');
+                    if (mounted) setState(() {});
+                  }),
+                  _online('online', 'mode_online'),
+                  _online('deepl', 'mode_deepl'),
+                  _online('google', 'mode_google'),
+                  for (final model in translateModels)
+                    _choice(
+                      onnxSlowName(model.id, model.kind, model.name),
+                      imageTranslateMode == 'local' && model.id == imageTranslateModel,
+                      () => _selectTranslate('local', model.id),
                     ),
-                    title: Text(onnxText('translate_none')),
-                    onTap: () async {
-                      await saveTranslateSetting('imageTranslateMode', 'local');
-                      await saveTranslateSetting('imageTranslateModel', '');
-                      if (mounted) setState(() {});
-                    },
-                  ),
-                  _onlineChoice('online', onnxText('mode_online')),
-                  if (imageTranslateMode == 'online') ..._onlineConfig(),
-                  _onlineChoice('deepl', onnxText('mode_deepl')),
-                  if (imageTranslateMode == 'deepl')
-                    _configTile(
-                      icon: Icons.key,
-                      title: onnxText('deepl_key'),
-                      subtitle: imageTranslateDeepLKey.isEmpty ? '' : '••••',
-                      onTap: () => _editText(onnxText('deepl_key'), 'imageTranslateDeepLKey', imageTranslateDeepLKey),
-                    ),
-                  _onlineChoice('google', onnxText('mode_google')),
-                  if (imageTranslateMode == 'google')
-                    _configTile(
-                      icon: Icons.key,
-                      title: onnxText('google_key'),
-                      subtitle: imageTranslateGoogleKey.isEmpty ? '' : '••••',
-                      onTap: () => _editText(onnxText('google_key'), 'imageTranslateGoogleKey', imageTranslateGoogleKey),
-                    ),
+                  _label(onnxText('section_api')),
+                  ..._apiSettings(),
+                  _label(onnxText('section_model')),
                   for (final model in translateModels) _model(model),
-                  for (final model in componentModels) _model(model),
                   for (final item in state.catalog)
-                    if (!item.installed && !onnxIsProcessKind(item.kind)) _catalog(item),
+                    if (!item.installed && item.kind == 'nllb-translate') _catalog(item),
                   ListTile(
                     leading: const Icon(Icons.file_open_outlined),
                     title: Text(onnxText('import_translate')),
                     subtitle: Text(onnxText('import_translate_hint')),
                     onTap: _importing ? null : () => _import(translate: true),
                   ),
+                  _label(onnxText('section_parts')),
+                  for (final model in state.models)
+                    if (onnxIsTranslatePart(model.kind)) _model(model),
+                  for (final item in state.catalog)
+                    if (!item.installed && onnxIsTranslatePart(item.kind)) _catalog(item),
+                  _label(onnxText('section_font')),
+                  _hint(onnxText('font_hint')),
+                  for (final model in state.models)
+                    if (model.kind == 'font') _model(model),
+                  for (final item in state.catalog)
+                    if (!item.installed && item.kind == 'font') _catalog(item),
                   _label(onnxText('section_settings')),
                   ListTile(
                     leading: const Icon(Icons.link),
@@ -662,17 +682,6 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
                     ], 'imageTranslateTarget'),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.cloud_outlined),
-                    title: Text(onnxText('mode')),
-                    subtitle: Text(translateModeLabel(imageTranslateMode)),
-                    onTap: () => _pickSetting(onnxText('mode'), imageTranslateMode, [
-                      ('local', onnxText('mode_local')),
-                      ('online', onnxText('mode_online')),
-                      ('deepl', onnxText('mode_deepl')),
-                      ('google', onnxText('mode_google')),
-                    ], 'imageTranslateMode'),
-                  ),
-                  ListTile(
                     leading: const Icon(Icons.format_color_fill),
                     title: Text(onnxText('erase')),
                     subtitle: Text(translateEraseLabel(imageTranslateErase)),
@@ -683,6 +692,17 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
                     title: Text(onnxText('font_color')),
                     subtitle: Text(translateColorLabel(imageTranslateColor)),
                     onTap: _pickFontColor,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.schedule),
+                    title: Text(onnxText('cache')),
+                    subtitle: Text(imageProcessCacheLabel()),
+                    onTap: _pickCache,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline),
+                    title: Text(onnxText('cache_clear')),
+                    onTap: _clearCache,
                   ),
                   _label(onnxText('settings_note_title')),
                   for (final section in const [
@@ -711,49 +731,33 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
         child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
       );
 
+  Widget _hint(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+        child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+      );
+
+  /// 已安装的一项。只有图片加工在这里选用，翻译模型在「翻译接口」里选。
   Widget _model(OnnxModel model) {
-    final testing = model.testing || model.waiting || _switching.contains(model.id);
     final details = [
       onnxKind(model.kind),
       if (model.isUpscale) '${model.native}×',
       onnxSize(model.size),
       if (model.license.isNotEmpty) onnxLicense(model.license),
     ];
-    final selected = (model.isProcess && model.id == onnxModelId) ||
-        (model.isTranslate && imageTranslateMode == 'local' && model.id == imageTranslateModel);
+    final selected = model.isProcess && model.id == onnxModelId;
     return ListTile(
       leading: Icon(
-        model.isProcess || model.isTranslate
+        model.isProcess
             ? (selected ? Icons.radio_button_checked : Icons.radio_button_off)
             : Icons.notes_outlined,
         color: selected ? Theme.of(context).colorScheme.primary : null,
       ),
       title: Text(onnxSlowName(model.id, model.kind, model.name)),
-      subtitle: Text([
-        details.join(' · '),
-        if (model.waiting && !model.testing) onnxText('device_waiting'),
-        if (model.testing || _switching.contains(model.id)) onnxText('device_testing'),
-      ].join('\n')),
-      onTap: model.isProcess
-          ? () => _select(model)
-          : model.isTranslate
-              ? () async {
-                  if (!await _ensureTranslateReady(mode: 'local', model: model.id)) return;
-                  await saveTranslateSetting('imageTranslateMode', 'local');
-                  await saveTranslateSetting('imageTranslateModel', model.id);
-                  if (mounted) setState(() {});
-                }
-              : null,
+      subtitle: Text(details.join(' · ')),
+      onTap: model.isProcess ? () => _select(model) : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (model.hasDevice)
-            TextButton(
-              onPressed: testing ? null : () => _chooseDevice(model),
-              child: testing
-                  ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(model.gpu ? 'GPU' : 'CPU'),
-            ),
           if (model.isProcess)
             IconButton(
               tooltip: onnxText('params'),

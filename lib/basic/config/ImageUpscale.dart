@@ -301,6 +301,9 @@ ImageProcessEngine get _activeEngine =>
 /// 超分正在用于阅读页。
 bool get imageUpscaleOn => _activeEngine == ImageProcessEngine.upscale && _mode != ImageUpscaleMode.off;
 
+/// 同时处理的图片数。图片加工一次一张。
+int get imageProcessLimit => imageUpscaleOn ? _threads : 1;
+
 String _translateCaption() {
   if (imageTranslateMode != 'local') return translateModeLabel(imageTranslateMode);
   return imageTranslateModelName.isEmpty ? imageTranslateModel : imageTranslateModelName;

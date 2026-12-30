@@ -141,6 +141,16 @@ class Method {
     return rust_comic.remoteImageData(fileServer: fileServer, path: path, process: process, reading: reading);
   }
 
+  /// 一页最先显示的图：处理过的直接返回结果，否则只取原图。
+  Future<PageSource> readerPageSource(ReaderPageRef page, {String reading = ''}) {
+    return rust_comic.readerPageSource(page: page, reading: reading);
+  }
+
+  /// 原图已经显示后超分或加工，返回要显示的文件。
+  Future<String> readerPageProcess(ReaderPageRef page, {String reading = ''}) {
+    return rust_comic.readerPageProcess(page: page, reading: reading);
+  }
+
   Future<String> translateRemoteImage(String fileServer, String path, {String reading = ''}) {
     return rust_comic.translateRemoteImage(fileServer: fileServer, path: path, reading: reading);
   }

@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:pikapika/i18.dart';
 
 import '../../screens/components/reader_page.dart';
-import '../../screens/components/translate_overlay.dart';
+import '../../screens/components/reading_session.dart';
 import '../Method.dart';
 import 'package:pikapika/src/rust/api/upscale.dart' as rust;
 
@@ -66,10 +66,6 @@ class OnnxModel {
   final bool hasSam;
   final String license;
   final Map<String, dynamic> params;
-  final bool gpu;
-  final bool testing;
-  final bool waiting;
-  final Map<String, dynamic>? gpuTest;
 
   /// 第一个文件的完整路径。
   final String path;
@@ -84,19 +80,13 @@ class OnnxModel {
         hasSam = map['hasSam'],
         license = map['license'],
         params = Map<String, dynamic>.from(map['params']),
-        gpu = map['gpu'] == true && _gpu.isNotEmpty,
-        testing = map['testing'] == true,
-        waiting = map['waiting'] == true,
-        path = map['path'],
-        gpuTest = map['gpuTest'] == null ? null : Map<String, dynamic>.from(map['gpuTest']);
+        path = map['path'];
 
   bool get isUpscale => kind == 'upscale';
 
   bool get isProcess => kind == 'upscale' || kind == 'manga-colorization-v2' || kind == 'manga-light-colorizer';
 
   bool get isTranslate => kind == 'nllb-translate';
-
-  bool get hasDevice => kind != 'font';
 }
 
 class OnnxCatalogItem {
@@ -146,13 +136,9 @@ class OnnxState {
 
 bool _supported = false;
 String _platform = '';
-String _gpu = '';
 
 /// 不支持时，设置里不出现任何 ONNX 入口。
 bool get onnxSupported => _supported;
-
-/// GPU 后端名，空串表示只能用 CPU。
-String get onnxGpu => _gpu;
 
 /// 关于页的提示，支持时为 null。
 String? get onnxNotice =>
@@ -176,6 +162,9 @@ String imageTranslateGoogleKey = '';
 String imageTranslateErase = 'white';
 String imageTranslateColor = 'black';
 
+const imageProcessCacheDefault = 3600 * 24 * 3;
+int imageProcessCache = imageProcessCacheDefault;
+
 Future<dynamic> onnxCall(String cmd, [Map<String, dynamic> args = const {}]) async =>
     jsonDecode(await _command(jsonEncode({'cmd': cmd, ...args})));
 
@@ -190,12 +179,40 @@ Future<OnnxState> loadOnnxState() async {
   return state;
 }
 
+Future<void> loadImageProcessCache() async {
+  final text = await _load('imageProcessCache');
+  final seconds = int.tryParse(text) ?? imageProcessCacheDefault;
+  imageProcessCache = {3600 * 24, 3600 * 24 * 3, 3600 * 24 * 7, 3600 * 24 * 30}.contains(seconds)
+      ? seconds
+      : imageProcessCacheDefault;
+}
+
+Future<void> cleanImageProcessCache([int? expire]) async {
+  await onnxCall('cleanProcessCache', {'expire': expire ?? imageProcessCache});
+}
+
+Future<void> saveImageProcessCache(int seconds) async {
+  imageProcessCache = seconds;
+  await _save('imageProcessCache', '$seconds');
+  await cleanImageProcessCache();
+}
+
+String imageProcessCacheLabel() => onnxText(switch (imageProcessCache) {
+      86400 => 'cache_1',
+      604800 => 'cache_7',
+      2592000 => 'cache_30',
+      _ => 'cache_3',
+    });
+
 Future<void> initOnnx() async {
   try {
+    try {
+      await loadImageProcessCache();
+      await cleanImageProcessCache();
+    } catch (_) {}
     final info = await onnxCall('info');
     _supported = info['supported'];
     _platform = info['platform'];
-    _gpu = info['gpu'];
     if (!_supported) return;
     final text = await _load('imageProcessOnnx');
     if (text.isNotEmpty) {
@@ -228,21 +245,14 @@ Future<void> selectOnnxModel(OnnxModel? model) async {
   await saveOnnxChoice();
 }
 
-/// 最近一次 GPU 测试的说明。
-String onnxGpuDetail(OnnxModel model) {
-  final test = model.gpuTest;
-  if (test == null) return onnxText('device_untested');
-  return test['ok'] == true
-      ? onnxText('device_passed', {'gpu': '${test['gpu_ms']}', 'cpu': '${test['cpu_ms']}'})
-      : onnxText('device_failed', {'error': '${test['error']}'});
-}
+bool onnxLamaReady(OnnxState? state) => state?.find('lama-manga') != null;
 
 String onnxSize(int bytes) => '${(bytes / 1000000).toStringAsFixed(bytes < 10000000 ? 1 : 0)} MB';
 
 String onnxKind(String kind) {
   if (kind == 'upscale') return onnxText('kind_upscale');
   if (kind == 'comic-text-and-bubble-detector') return onnxText('kind_detect');
-  if (kind == 'hayai-ocr' || kind == 'manga-ocr') return onnxText('kind_ocr');
+  if (kind == 'hayai-ocr') return onnxText('kind_ocr');
   if (kind == 'image-script-identification') return onnxText('kind_script');
   if (kind == 'lama-inpaint') return onnxText('kind_inpaint');
   if (kind == 'nllb-translate') return onnxText('kind_translate');
@@ -253,16 +263,15 @@ String onnxKind(String kind) {
 bool onnxIsProcessKind(String kind) =>
     kind == 'upscale' || kind == 'manga-colorization-v2' || kind == 'manga-light-colorizer';
 
-/// 变化时重新请求译文。
-final ValueNotifier<int> translateEpoch = ValueNotifier(0);
+/// 翻译流程里的组件：检测、识别、去字。翻译模型和字库另外列。
+bool onnxIsTranslatePart(String kind) =>
+    !onnxIsProcessKind(kind) && kind != 'nllb-translate' && kind != 'font';
 
 /// 变化时只重新绘制。
 final ValueNotifier<int> translateStyle = ValueNotifier(0);
 
-void translateChanged() {
-  clearTranslatedPages();
-  translateEpoch.value++;
-}
+/// 丢掉已有的译文，重新请求。磁盘里有缓存时不会再调用翻译接口。
+void translateChanged() => clearTranslatedPages();
 
 /// 阅读页是否要翻译。和超分、图片加工互不影响。
 bool get imageTranslateActive => _supported && imageTranslate;
@@ -347,10 +356,29 @@ String onnxSlowName(String id, String kind, String name) {
   return marked;
 }
 
+/// 各接口自己的设置。没有选中的接口改了不影响译文。
+const _apiSettings = {
+  'imageTranslateUrl': 'online',
+  'imageTranslateKey': 'online',
+  'imageTranslateApiModel': 'online',
+  'imageTranslateDeepLKey': 'deepl',
+  'imageTranslateGoogleKey': 'google',
+};
+
+/// 选翻译接口。`local` 加空的模型表示不翻译。
+Future<void> saveTranslateChoice(String mode, String model) async {
+  await _save('imageTranslateMode', mode);
+  await _save('imageTranslateModel', model);
+  await loadTranslateSettings();
+  if (_supported) await loadOnnxState();
+  translateChanged();
+}
+
 Future<void> saveTranslateSetting(String key, String value) async {
   final lama = imageTranslateErase == 'lama';
   await _save(key, value);
   await loadTranslateSettings();
+  if ((_apiSettings[key] ?? imageTranslateMode) != imageTranslateMode) return;
   if (_supported) await loadOnnxState();
   final style = key == 'imageTranslateColor' ||
       (key == 'imageTranslateErase' && !lama && imageTranslateErase != 'lama');
@@ -393,7 +421,6 @@ bool onnxTranslateRequired(String id) {
   if (id == 'lama-manga') return imageTranslateErase == 'lama';
   if (imageTranslateSource == 'auto' && id == 'image-script-identification') return true;
   if (id == 'hayai-ocr-v2.5-nova') return true;
-  if (id == 'manga-ocr') return imageTranslateSource == 'ja';
   return false;
 }
 
