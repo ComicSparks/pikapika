@@ -10,6 +10,7 @@ import '../../screens/components/reader_page.dart';
 import '../../screens/components/reading_session.dart';
 import '../Method.dart';
 import 'package:pikapika/src/rust/api/upscale.dart' as rust;
+import 'spark_translate.dart';
 
 // ---- 与应用相关的接口 ----
 
@@ -159,6 +160,9 @@ String imageTranslateKey = '';
 String imageTranslateApiModel = '';
 String imageTranslateDeepLKey = '';
 String imageTranslateGoogleKey = '';
+String imageTranslateAiKey = '';
+String imageTranslateServerUrl = '';
+String imageTranslateServerName = '';
 String imageTranslateErase = 'white';
 String imageTranslateColor = 'black';
 
@@ -220,6 +224,7 @@ Future<void> initOnnx() async {
       onnxModelId = saved['model'] ?? '';
     }
     await loadTranslateSettings();
+    await syncSparkServerUrl();
     await loadOnnxState();
   } catch (err) {
     // 初始化失败不影响应用启动，进入模型页时会显示具体错误。
@@ -312,13 +317,16 @@ Future<void> loadTranslateSettings() async {
   final target = await _load('imageTranslateTarget');
   imageTranslateTarget = {'zh-TW', 'ja', 'ko', 'en'}.contains(target) ? target : 'zh-CN';
   final mode = await _load('imageTranslateMode');
-  imageTranslateMode = {'online', 'deepl', 'google'}.contains(mode) ? mode : 'local';
+  imageTranslateMode = {'online', 'deepl', 'google', 'spark'}.contains(mode) ? mode : 'local';
   imageTranslateModel = await _load('imageTranslateModel');
   imageTranslateUrl = await _load('imageTranslateUrl');
   imageTranslateKey = await _load('imageTranslateKey');
   imageTranslateApiModel = await _load('imageTranslateApiModel');
   imageTranslateDeepLKey = await _load('imageTranslateDeepLKey');
   imageTranslateGoogleKey = await _load('imageTranslateGoogleKey');
+  imageTranslateAiKey = await _load('imageTranslateAiKey');
+  imageTranslateServerUrl = await _load('imageTranslateServerUrl');
+  imageTranslateServerName = await _load('imageTranslateServerName');
   final erase = await _load('imageTranslateErase');
   imageTranslateErase = {'none', 'black', 'whiteSoft', 'lama'}.contains(erase) || RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(erase) ? erase : 'white';
   final color = await _load('imageTranslateColor');
@@ -330,6 +338,7 @@ String translateModeLabel(String mode) => onnxText(switch (mode) {
       'online' => 'mode_online',
       'deepl' => 'mode_deepl',
       'google' => 'mode_google',
+      'spark' => 'mode_spark',
       _ => 'mode_local',
     });
 
@@ -363,6 +372,9 @@ const _apiSettings = {
   'imageTranslateApiModel': 'online',
   'imageTranslateDeepLKey': 'deepl',
   'imageTranslateGoogleKey': 'google',
+  'imageTranslateAiKey': 'spark',
+  'imageTranslateServerUrl': 'spark',
+  'imageTranslateServerName': 'spark',
 };
 
 /// 选翻译接口。`local` 加空的模型表示不翻译。
@@ -378,7 +390,8 @@ Future<void> saveTranslateSetting(String key, String value) async {
   final lama = imageTranslateErase == 'lama';
   await _save(key, value);
   await loadTranslateSettings();
-  if ((_apiSettings[key] ?? imageTranslateMode) != imageTranslateMode) return;
+  final owner = _apiSettings[key];
+  if (owner != null && owner != imageTranslateMode) return;
   if (_supported) await loadOnnxState();
   final style = key == 'imageTranslateColor' ||
       (key == 'imageTranslateErase' && !lama && imageTranslateErase != 'lama');

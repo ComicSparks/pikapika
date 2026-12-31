@@ -237,6 +237,7 @@
       "mode_online": "AI 接口",
       "mode_deepl": "DeepL",
       "mode_google": "Google",
+      "mode_spark": "使用Ai点",
       "deepl_key": "DeepL 密钥",
       "google_key": "Google 密钥",
       "erase": "去字",
@@ -263,7 +264,7 @@
       "note_mark_title": "星号",
       "note_mark": "名称后面的 * 是当前设置下必须下载的项目。翻译模型本身不标星号。",
       "note_download_title": "下载",
-      "note_download": "翻译需要文字和气泡检测、文字识别（hayai-ocr）。原文为自动时还要文字脚本识别。LaMa 下载完成后才能选择 LaMa 去字。选了本地模型才需要下载或导入翻译模型。字库可以不下载，没有时用系统字体。组件没下载全时不能选择翻译，点击选择会提示还缺哪些。",
+      "note_download": "翻译需要文字和气泡检测、hayai-ocr。翻译选了使用Ai点时要绑定 ai_key。原文为自动时还要文字脚本识别。LaMa 下载完成后才能选择 LaMa 去字。选了本地模型才需要下载或导入翻译模型。字库可以不下载，没有时用系统字体。组件没下载全时不能选择翻译，点击选择会提示还缺哪些。",
       "note_mode_title": "翻译接口",
       "note_mode": "本地模型极慢，不推荐。DeepL 和 Google 要填写密钥。AI 接口要填写地址、密钥和模型名。这些内容都在「接口设置」里填写，没有选中的接口也可以先填好。",
       "note_erase_title": "去字",
@@ -461,6 +462,9 @@
     "hidden_sub_icon": {
       "title": "隐藏订阅功能"
     },
+    "hide_me_shelf_nav": {
+      "title": "关闭我的页重复导航"
+    },
     "hide_online_favorite": {
       "title": "隐藏在线收藏",
       "desc": "隐藏在线收藏入口与收藏按钮"
@@ -600,6 +604,7 @@
     "reader_side_inset": {
       "mode_title": "两侧留白方式",
       "mode_choose": "选择两侧留白方式",
+      "none": "不留白",
       "percent": "百分比",
       "size": "固定尺寸",
       "portrait": "竖屏留白",

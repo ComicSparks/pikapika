@@ -67,6 +67,7 @@ import '../basic/config/HiddenSubIcon.dart';
 import '../basic/config/HiddenViewed.dart';
 import '../basic/config/HiddenCommentWords.dart';
 import '../basic/config/HiddenWords.dart';
+import '../basic/config/HideMeShelfNav.dart';
 import '../basic/config/HideOnlineFavorite.dart';
 import '../basic/config/TagFavorite.dart';
 import '../basic/config/IgnoreInfoHistory.dart';
@@ -146,6 +147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 usingRightClickPopSetting(),
                 hiddenFdIconSetting(),
                 hiddenSubIconSetting(),
+                hideMeShelfNavSetting(),
                 hiddenSearchPersionSetting(),
                 const Divider(),
               ],

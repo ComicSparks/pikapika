@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../basic/config/ImageUpscale.dart';
 import '../basic/config/OnnxModels.dart';
+import '../basic/config/spark_translate.dart';
 import 'components/Images.dart';
 import 'components/RightClickPop.dart';
 
@@ -207,6 +208,7 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
   Future<void> _refresh() async {
     try {
       await loadTranslateSettings();
+      await syncSparkServerUrl();
       await loadImageProcessCache();
       final state = await loadOnnxState();
       if (!mounted) return;
@@ -621,6 +623,7 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
                   _online('online', 'mode_online'),
                   _online('deepl', 'mode_deepl'),
                   _online('google', 'mode_google'),
+                  _online('spark', 'mode_spark'),
                   for (final model in translateModels)
                     _choice(
                       onnxSlowName(model.id, model.kind, model.name),
@@ -629,6 +632,9 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
                     ),
                   _label(onnxText('section_api')),
                   ..._apiSettings(),
+                  SparkTranslateSettings(onChanged: () {
+                    if (mounted) setState(() {});
+                  }),
                   _label(onnxText('section_model')),
                   for (final model in translateModels) _model(model),
                   for (final item in state.catalog)

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pikapika/basic/Method.dart';
 import 'package:pikapika/i18.dart';
 
-enum ReaderSideInsetMode { percent, size }
+enum ReaderSideInsetMode { none, percent, size }
 
 const _modeProperty = "readerSideInsetMode";
 const _portraitProperty = "readerSideInsetPortrait";
@@ -21,14 +21,33 @@ double get readerSideInsetPortrait => _portrait;
 double get readerSideInsetLandscape => _landscape;
 
 Future<void> initReaderSideInset() async {
-  final mode = await method.loadProperty(_modeProperty, "percent");
-  _mode = mode == "size" ? ReaderSideInsetMode.size : ReaderSideInsetMode.percent;
-  _portrait = _stored(
-    double.tryParse(await method.loadProperty(_portraitProperty, "0")) ?? 0,
-  );
-  _landscape = _stored(
-    double.tryParse(await method.loadProperty(_landscapeProperty, "0")) ?? 0,
-  );
+  final mode = await method.loadProperty(_modeProperty, "");
+  final portrait =
+      double.tryParse(await method.loadProperty(_portraitProperty, "0")) ?? 0;
+  final landscape =
+      double.tryParse(await method.loadProperty(_landscapeProperty, "0")) ?? 0;
+  _mode = _parseMode(mode, portrait, landscape);
+  _portrait = _stored(portrait);
+  _landscape = _stored(landscape);
+}
+
+ReaderSideInsetMode _parseMode(String mode, double portrait, double landscape) {
+  if (mode == "none") return ReaderSideInsetMode.none;
+  if (mode == "size") return ReaderSideInsetMode.size;
+  if (mode == "percent") return ReaderSideInsetMode.percent;
+  if (portrait <= 0 && landscape <= 0) return ReaderSideInsetMode.none;
+  return ReaderSideInsetMode.percent;
+}
+
+String _modeValue(ReaderSideInsetMode value) {
+  switch (value) {
+    case ReaderSideInsetMode.none:
+      return "none";
+    case ReaderSideInsetMode.size:
+      return "size";
+    case ReaderSideInsetMode.percent:
+      return "percent";
+  }
 }
 
 double _stored(double value) {
@@ -44,14 +63,13 @@ void _notify() {
 
 Future<void> setReaderSideInsetMode(ReaderSideInsetMode value) async {
   _mode = value;
-  _portrait = _stored(_portrait);
-  _landscape = _stored(_landscape);
-  await method.saveProperty(
-    _modeProperty,
-    value == ReaderSideInsetMode.size ? "size" : "percent",
-  );
-  await method.saveProperty(_portraitProperty, _portrait.toStringAsFixed(0));
-  await method.saveProperty(_landscapeProperty, _landscape.toStringAsFixed(0));
+  if (value != ReaderSideInsetMode.none) {
+    _portrait = _stored(_portrait);
+    _landscape = _stored(_landscape);
+    await method.saveProperty(_portraitProperty, _portrait.toStringAsFixed(0));
+    await method.saveProperty(_landscapeProperty, _landscape.toStringAsFixed(0));
+  }
+  await method.saveProperty(_modeProperty, _modeValue(value));
   _notify();
 }
 
@@ -68,9 +86,14 @@ Future<void> setReaderSideInsetLandscape(double value) async {
 }
 
 String readerSideInsetModeName() {
-  return _mode == ReaderSideInsetMode.size
-      ? tr("settings.reader_side_inset.size")
-      : tr("settings.reader_side_inset.percent");
+  switch (_mode) {
+    case ReaderSideInsetMode.none:
+      return tr("settings.reader_side_inset.none");
+    case ReaderSideInsetMode.size:
+      return tr("settings.reader_side_inset.size");
+    case ReaderSideInsetMode.percent:
+      return tr("settings.reader_side_inset.percent");
+  }
 }
 
 String readerSideInsetValueLabel(double value) {
@@ -87,6 +110,9 @@ ReaderSideFrame readerSideFrame({
   required bool verticalReader,
   required Size viewport,
 }) {
+  if (_mode == ReaderSideInsetMode.none) {
+    return const ReaderSideFrame(0);
+  }
   final landscape = viewport.width > viewport.height;
   final stored = landscape ? _landscape : _portrait;
   final cross = verticalReader ? viewport.width : viewport.height;
@@ -163,6 +189,11 @@ Future<void> chooseReaderSideInsetMode(BuildContext context) async {
         title: Text(tr("settings.reader_side_inset.mode_choose")),
         children: [
           SimpleDialogOption(
+            child: Text(tr("settings.reader_side_inset.none")),
+            onPressed: () =>
+                Navigator.of(context).pop(ReaderSideInsetMode.none),
+          ),
+          SimpleDialogOption(
             child: Text(tr("settings.reader_side_inset.percent")),
             onPressed: () =>
                 Navigator.of(context).pop(ReaderSideInsetMode.percent),
@@ -215,18 +246,20 @@ class _ReaderSideInsetSettingsState extends State<ReaderSideInsetSettings> {
           subtitle: Text(readerSideInsetModeName()),
           onTap: () => chooseReaderSideInsetMode(context),
         ),
-        _slider(
-          title: tr("settings.reader_side_inset.portrait"),
-          value: _portrait,
-          maxValue: maxValue,
-          save: setReaderSideInsetPortrait,
-        ),
-        _slider(
-          title: tr("settings.reader_side_inset.landscape"),
-          value: _landscape,
-          maxValue: maxValue,
-          save: setReaderSideInsetLandscape,
-        ),
+        if (_mode != ReaderSideInsetMode.none) ...[
+          _slider(
+            title: tr("settings.reader_side_inset.portrait"),
+            value: _portrait,
+            maxValue: maxValue,
+            save: setReaderSideInsetPortrait,
+          ),
+          _slider(
+            title: tr("settings.reader_side_inset.landscape"),
+            value: _landscape,
+            maxValue: maxValue,
+            save: setReaderSideInsetLandscape,
+          ),
+        ],
       ],
     );
   }

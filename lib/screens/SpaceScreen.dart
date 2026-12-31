@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:pikapika/i18.dart';
 import 'package:pikapika/basic/Common.dart';
 import 'package:pikapika/basic/config/Address.dart';
+import 'package:pikapika/basic/config/HideMeShelfNav.dart';
 import 'package:pikapika/basic/config/HideOnlineFavorite.dart';
 import 'package:pikapika/basic/config/HiddenFdIcon.dart';
+import 'package:pikapika/basic/config/HiddenSubIcon.dart';
 import 'package:pikapika/basic/config/ImageAddress.dart';
 import 'package:pikapika/basic/config/ListLayout.dart';
 import 'package:pikapika/basic/config/ShadowCategories.dart';
@@ -23,7 +25,10 @@ import 'package:pikapika/screens/components/RecommendLinksPanel.dart';
 import '../basic/config/IconLoading.dart';
 import '../basic/config/IsPro.dart';
 import 'SettingsScreen.dart';
+import 'ComicSubscribesScreen.dart';
+import 'components/AppNav.dart';
 import 'components/Badge.dart';
+import 'components/CommonData.dart';
 import 'components/FloatingTabBar.dart';
 import 'components/MeStyle.dart';
 import 'components/UserProfileCard.dart';
@@ -42,6 +47,9 @@ class _SpaceScreenState extends State<SpaceScreen> {
     versionEvent.subscribe(_onEvent);
     proEvent.subscribe(_onEvent);
     hiddenFdIconEvent.subscribe(_onEvent);
+    hiddenSubIconEvent.subscribe(_onEvent);
+    hideMeShelfNavEvent.subscribe(_onEvent);
+    subscribedEvent.subscribe(_onEvent);
     useLocalFavoriteEvent.subscribe(_onEvent);
     hideOnlineFavoriteEvent.subscribe(_onEvent);
     tagFavoriteEnableEvent.subscribe(_onEvent);
@@ -53,6 +61,9 @@ class _SpaceScreenState extends State<SpaceScreen> {
     versionEvent.unsubscribe(_onEvent);
     proEvent.unsubscribe(_onEvent);
     hiddenFdIconEvent.unsubscribe(_onEvent);
+    hiddenSubIconEvent.unsubscribe(_onEvent);
+    hideMeShelfNavEvent.unsubscribe(_onEvent);
+    subscribedEvent.unsubscribe(_onEvent);
     useLocalFavoriteEvent.unsubscribe(_onEvent);
     hideOnlineFavoriteEvent.unsubscribe(_onEvent);
     tagFavoriteEnableEvent.unsubscribe(_onEvent);
@@ -61,6 +72,22 @@ class _SpaceScreenState extends State<SpaceScreen> {
 
   void _onEvent(dynamic a) {
     setState(() {});
+  }
+
+  Widget? _subscribeBadge() {
+    final count = comicSubscribeNewCount();
+    if (count <= 0) return null;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: TextStyle(
+          color: Colors.red.shade400,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
   }
 
   @override
@@ -74,6 +101,39 @@ class _SpaceScreenState extends State<SpaceScreen> {
         ),
         children: [
           const UserProfileCard(),
+          if (!hideMeShelfNav) ...[
+            const SizedBox(height: 12),
+            MeCardGroup(
+              children: [
+                MeRow(
+                  icon: Icons.favorite_outline,
+                  color: accent,
+                  label: tr('app.online_favorite'),
+                  onTap: () => goShelfTab(0),
+                ),
+                MeRow(
+                  icon: Icons.download_outlined,
+                  color: accent,
+                  label: tr('app.offline_download'),
+                  onTap: () => goShelfTab(1),
+                ),
+                MeRow(
+                  icon: Icons.history,
+                  color: accent,
+                  label: tr('app.view_history'),
+                  onTap: () => goShelfTab(2),
+                ),
+                if (!hiddenSubIcon)
+                  MeRow(
+                    icon: Icons.notifications_outlined,
+                    color: accent,
+                    label: tr('screen.comic_subscribes.update_reminder'),
+                    badge: _subscribeBadge(),
+                    onTap: () => goShelfTab(3),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           MeCardGroup(
             children: [

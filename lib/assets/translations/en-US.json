@@ -237,6 +237,7 @@
       "mode_online": "AI API",
       "mode_deepl": "DeepL",
       "mode_google": "Google",
+      "mode_spark": "Use AI points",
       "deepl_key": "DeepL key",
       "google_key": "Google key",
       "erase": "Text removal",
@@ -263,7 +264,7 @@
       "note_mark_title": "Asterisk",
       "note_mark": "A * after a name means that item must be downloaded for the current settings. The translation model itself is not marked.",
       "note_download_title": "Downloads",
-      "note_download": "Translation needs text and bubble detection and text recognition (hayai-ocr). Auto source also needs script identification. LaMa erase can be selected only after LaMa is downloaded. A local model is needed only when a local model is selected. The font is optional; the system font is used when it is missing. Translation cannot be selected until the required parts are downloaded, and choosing it lists what is missing.",
+      "note_download": "Translation needs text and bubble detection, plus hayai-ocr. Choosing AI points for translation needs a bound ai_key. Auto source also needs script identification. LaMa erase can be selected only after LaMa is downloaded. A local model is needed only when a local model is selected. The font is optional; the system font is used when it is missing. Translation cannot be selected until the required parts are downloaded, and choosing it lists what is missing.",
       "note_mode_title": "Translation service",
       "note_mode": "The local model is very slow and not recommended. DeepL and Google need a key. The AI API needs an address, a key, and a model name. Fill these in under Service settings; a service can be set up before it is selected.",
       "note_erase_title": "Text removal",
@@ -461,6 +462,9 @@
     "hidden_sub_icon": {
       "title": "Hide subscription"
     },
+    "hide_me_shelf_nav": {
+      "title": "Hide duplicate navigation on Me"
+    },
     "hide_online_favorite": {
       "title": "Hide online favorites",
       "desc": "Hide online favorites entry and favorite button"
@@ -595,6 +599,7 @@
     "reader_side_inset": {
       "mode_title": "Side margin mode",
       "mode_choose": "Choose side margin mode",
+      "none": "None",
       "percent": "Percentage",
       "size": "Fixed size",
       "portrait": "Portrait margin",

@@ -10,6 +10,7 @@ import '../basic/Common.dart';
 import 'CategoriesScreen.dart';
 import 'ShelfScreen.dart';
 import 'SpaceScreen.dart';
+import 'components/AppNav.dart';
 import 'components/FloatingTabBar.dart';
 
 // MAIN UI 底部导航栏
@@ -26,6 +27,7 @@ class _AppScreenState extends State<AppScreen> {
   @override
   void initState() {
     versionEvent.subscribe(_onVersion);
+    shelfTabEvent.subscribe(_onShelfTab);
     _linkSubscription = linkSubscript(context);
     super.initState();
     Future.delayed(Duration.zero, () async {
@@ -37,9 +39,15 @@ class _AppScreenState extends State<AppScreen> {
   @override
   void dispose() {
     versionEvent.unsubscribe(_onVersion);
+    shelfTabEvent.unsubscribe(_onShelfTab);
     _linkSubscription.cancel();
     versionEvent.unsubscribe(_versionSub);
     super.dispose();
+  }
+
+  void _onShelfTab(ShelfTabEventArgs? args) {
+    if (!mounted) return;
+    _onItemTapped(1);
   }
 
   _versionSub(_) {

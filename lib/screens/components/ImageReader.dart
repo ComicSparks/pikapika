@@ -1350,44 +1350,46 @@ class _SettingPanelState extends State<_SettingPanel> {
             setState(() {});
           },
         ),
-        _sliderTile(
-          icon: Icons.stay_current_portrait,
-          title: tr("settings.reader_side_inset.portrait"),
-          valueLabel: readerSideInsetValueLabel(readerSideInsetPortrait),
-          min: 0,
-          max: readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
-          divisions:
-              readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
-          value: readerSideInsetPortrait
-              .clamp(
-                0,
+        if (readerSideInsetMode != ReaderSideInsetMode.none) ...[
+          _sliderTile(
+            icon: Icons.stay_current_portrait,
+            title: tr("settings.reader_side_inset.portrait"),
+            valueLabel: readerSideInsetValueLabel(readerSideInsetPortrait),
+            min: 0,
+            max: readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
+            divisions:
                 readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
-              )
-              .toDouble(),
-          onChanged: (v) async {
-            await setReaderSideInsetPortrait(v.roundToDouble());
-            setState(() {});
-          },
-        ),
-        _sliderTile(
-          icon: Icons.stay_current_landscape,
-          title: tr("settings.reader_side_inset.landscape"),
-          valueLabel: readerSideInsetValueLabel(readerSideInsetLandscape),
-          min: 0,
-          max: readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
-          divisions:
-              readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
-          value: readerSideInsetLandscape
-              .clamp(
-                0,
+            value: readerSideInsetPortrait
+                .clamp(
+                  0,
+                  readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
+                )
+                .toDouble(),
+            onChanged: (v) async {
+              await setReaderSideInsetPortrait(v.roundToDouble());
+              setState(() {});
+            },
+          ),
+          _sliderTile(
+            icon: Icons.stay_current_landscape,
+            title: tr("settings.reader_side_inset.landscape"),
+            valueLabel: readerSideInsetValueLabel(readerSideInsetLandscape),
+            min: 0,
+            max: readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
+            divisions:
                 readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
-              )
-              .toDouble(),
-          onChanged: (v) async {
-            await setReaderSideInsetLandscape(v.roundToDouble());
-            setState(() {});
-          },
-        ),
+            value: readerSideInsetLandscape
+                .clamp(
+                  0,
+                  readerSideInsetMode == ReaderSideInsetMode.percent ? 30 : 160,
+                )
+                .toDouble(),
+            onChanged: (v) async {
+              await setReaderSideInsetLandscape(v.roundToDouble());
+              setState(() {});
+            },
+          ),
+        ],
         _chooseTile(
           icon: Icons.format_line_spacing,
           title: tr("settings.reader_image_gap.mode_title"),

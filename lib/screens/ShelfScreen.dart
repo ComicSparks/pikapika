@@ -9,6 +9,7 @@ import 'ComicSubscribesScreen.dart';
 import 'DownloadListScreen.dart';
 import 'FavouritePaperScreen.dart';
 import 'ViewLogsScreen.dart';
+import 'components/AppNav.dart';
 import 'components/ShelfTabs.dart';
 
 class ShelfScreen extends StatefulWidget {
@@ -32,6 +33,7 @@ class _ShelfScreenState extends State<ShelfScreen> with RouteAware {
     super.initState();
     hiddenSubIconEvent.subscribe(_onEvent);
     subscribedEvent.subscribe(_onEvent);
+    shelfTabEvent.subscribe(_onShelfTab);
     if (!hiddenSubIcon) updateSubscribed();
   }
 
@@ -40,7 +42,15 @@ class _ShelfScreenState extends State<ShelfScreen> with RouteAware {
     routeObserver.unsubscribe(this);
     hiddenSubIconEvent.unsubscribe(_onEvent);
     subscribedEvent.unsubscribe(_onEvent);
+    shelfTabEvent.unsubscribe(_onShelfTab);
     super.dispose();
+  }
+
+  void _onShelfTab(ShelfTabEventArgs? args) {
+    if (!mounted || args == null) return;
+    var tab = args.tab;
+    if (hiddenSubIcon && tab == 3) tab = 0;
+    _onTabChanged(tab);
   }
 
   void _onEvent(EventArgs? args) {

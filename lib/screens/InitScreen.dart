@@ -86,6 +86,7 @@ import '../basic/config/HiddenFdIcon.dart';
 import '../basic/config/HiddenViewed.dart';
 import '../basic/config/HiddenCommentWords.dart';
 import '../basic/config/HiddenWords.dart';
+import '../basic/config/HideMeShelfNav.dart';
 import '../basic/config/HideOnlineFavorite.dart';
 import '../basic/config/IconLoading.dart';
 import '../basic/config/HideAnnouncement.dart';
@@ -209,6 +210,7 @@ class _InitScreenState extends State<InitScreen> {
     await initCategoriesHidden();
     await initLocalHistorySync();
     await initHideOnlineFavorite();
+    await initHideMeShelfNav();
     await initHiddenViewed();
     await initHiddenSubIcon();
     await initHiddenSearchPersion();

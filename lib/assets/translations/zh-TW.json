@@ -237,6 +237,7 @@
       "mode_online": "AI 介面",
       "mode_deepl": "DeepL",
       "mode_google": "Google",
+      "mode_spark": "使用Ai點",
       "deepl_key": "DeepL 金鑰",
       "google_key": "Google 金鑰",
       "erase": "去字",
@@ -263,7 +264,7 @@
       "note_mark_title": "星號",
       "note_mark": "名稱後面的 * 是目前設定下必須下載的項目。翻譯模型本身不標星號。",
       "note_download_title": "下載",
-      "note_download": "翻譯需要文字和對話框偵測、文字辨識（hayai-ocr）。原文為自動時還要文字腳本辨識。LaMa 下載完成後才能選擇 LaMa 去字。選了本機模型才需要下載或匯入翻譯模型。字庫可以不下載，沒有時用系統字體。元件沒下載齊時不能選擇翻譯，點一下選擇會提示還缺哪些。",
+      "note_download": "翻譯需要文字和對話框偵測、hayai-ocr。翻譯選了使用Ai點時要綁定 ai_key。原文為自動時還要文字腳本辨識。LaMa 下載完成後才能選擇 LaMa 去字。選了本機模型才需要下載或匯入翻譯模型。字庫可以不下載，沒有時用系統字體。元件沒下載齊時不能選擇翻譯，點一下選擇會提示還缺哪些。",
       "note_mode_title": "翻譯介面",
       "note_mode": "本機模型極慢，不建議。DeepL 和 Google 要填寫金鑰。AI 介面要填寫位址、金鑰和模型名稱。這些內容都在「介面設定」裡填寫，沒有選中的介面也可以先填好。",
       "note_erase_title": "去字",
@@ -457,6 +458,9 @@
     "hidden_sub_icon": {
       "title": "隱藏訂閱功能"
     },
+    "hide_me_shelf_nav": {
+      "title": "關閉我的頁重複導航"
+    },
     "hide_online_favorite": {
       "title": "隱藏線上收藏",
       "desc": "隱藏線上收藏入口與收藏按鈕"
@@ -595,6 +599,7 @@
     "reader_side_inset": {
       "mode_title": "兩側留白方式",
       "mode_choose": "選擇兩側留白方式",
+      "none": "不留白",
       "percent": "百分比",
       "size": "固定尺寸",
       "portrait": "直向留白",
