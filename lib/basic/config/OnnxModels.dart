@@ -361,7 +361,8 @@ String translateColorLabel(String color) {
 
 String onnxSlowName(String id, String kind, String name) {
   final marked = onnxMarkedName(id, name);
-  if (kind == 'nllb-translate' || kind == 'lama-inpaint') return '$marked${onnxText('slow')}';
+  if (kind == 'nllb-translate') return '$marked${onnxText('slow')}';
+  if (kind == 'lama-inpaint') return '$marked${onnxText('slower')}';
   return marked;
 }
 
@@ -453,4 +454,31 @@ String onnxLicense(String license) {
   if (license.isEmpty) return '';
   final text = onnxText('license', {'name': license});
   return license.contains('NC') ? '$text（${onnxText('license_nc')}）' : text;
+}
+
+/// 当前是上色模型时，未发电且当天已满就不再请求上色。查询失败交给 Rust 拒绝。
+Future<void> guardColorizeQuota() async {
+  final model = onnxModel;
+  if (model == null || model.isUpscale) return;
+  try {
+    final quota = Map<String, dynamic>.from(await onnxCall('colorizeQuota'));
+    final used = (quota['used'] as num?)?.toInt() ?? 0;
+    final limit = (quota['limit'] as num?)?.toInt() ?? 100;
+    if (quota['pro'] != true && used >= limit) throw onnxText('colorize_quota');
+  } catch (err) {
+    if ('$err' == onnxText('colorize_quota')) rethrow;
+  }
+}
+
+/// 未发电时显示当天已用张数。发电用户不显示。
+Future<String?> loadColorizeQuotaCaption() async {
+  try {
+    final quota = Map<String, dynamic>.from(await onnxCall('colorizeQuota'));
+    if (quota['pro'] == true) return null;
+    final used = (quota['used'] as num?)?.toInt() ?? 0;
+    final limit = (quota['limit'] as num?)?.toInt() ?? 100;
+    return onnxText('colorize_used', {'used': '$used', 'limit': '$limit'});
+  } catch (_) {
+    return null;
+  }
 }

@@ -188,6 +188,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: Text(tr('settings.reading')),
               children: [
                 const Divider(),
+                StatefulBuilder(
+                  builder: (context, setState) {
+                    return Column(
+                      children: imageUpscaleTiles(context, setState, reader: false),
+                    );
+                  },
+                ),
+                const Divider(),
                 qualitySetting(),
                 readerTypeSettings(),
                 readerTwoPageDirectionSetting(),
@@ -216,13 +224,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(),
                 threeKeepRightSetting(),
                 ignoreInfoHistorySetting(),
-                StatefulBuilder(
-                  builder: (context, setState) {
-                    return Column(
-                      children: imageUpscaleTiles(context, setState, reader: false),
-                    );
-                  },
-                ),
               ],
             ),
             ExpansionTile(

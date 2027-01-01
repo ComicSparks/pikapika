@@ -45,7 +45,7 @@ Future<String?> _input(BuildContext context, String title, String value, {String
       content: TextField(
         controller: controller,
         autofocus: true,
-        decoration: InputDecoration(helperText: hint, helperMaxLines: 3),
+        decoration: InputDecoration(helperText: hint, helperMaxLines: 4),
         onSubmitted: (text) => Navigator.of(context).pop(text),
       ),
       actions: [
@@ -192,6 +192,7 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
   Object? _error;
   Timer? _timer;
   bool _importing = false;
+  String? _quota;
 
   @override
   void initState() {
@@ -211,9 +212,11 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
       await syncSparkServerUrl();
       await loadImageProcessCache();
       final state = await loadOnnxState();
+      final quota = await loadColorizeQuotaCaption();
       if (!mounted) return;
       setState(() {
         _state = state;
+        _quota = quota;
         _error = null;
       });
       final running = state.catalog.any((item) => item.running);
@@ -228,6 +231,20 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
       _timer = null;
       if (mounted) setState(() => _error = err);
     }
+  }
+
+  Future<void> _download(OnnxCatalogItem item) async {
+    var repo = '';
+    if (item.license.contains('NC')) {
+      final typed = await _input(context, onnxText('repo_ask'), '', hint: onnxText('repo_hint'));
+      if (typed == null || !mounted) return;
+      repo = typed.trim();
+      if (repo != item.repo) {
+        _toast(context, onnxText('repo_mismatch'));
+        return;
+      }
+    }
+    await _run('download', {'id': item.id, 'repo': repo});
   }
 
   Future<bool> _run(String cmd, [Map<String, dynamic> args = const {}]) async {
@@ -591,10 +608,6 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
                     const LinearProgressIndicator(),
                     ListTile(title: Text(onnxText('importing'))),
                   ],
-                  _label(onnxText('section_upscale')),
-                  ...imageUpscaleSettingTiles(context, () {
-                    if (mounted) setState(() {});
-                  }),
                   _label(onnxText('section_process')),
                   ListTile(
                     leading: Icon(
@@ -615,6 +628,7 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
                     subtitle: Text(onnxText('import_hint')),
                     onTap: _importing ? null : () => _import(translate: false),
                   ),
+                  if (_quota != null) _hint(_quota!),
                   _label(onnxText('section_translate')),
                   _choice(onnxText('translate_none'), !imageTranslate, () async {
                     await saveTranslateChoice('local', '');
@@ -710,6 +724,10 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
                     title: Text(onnxText('cache_clear')),
                     onTap: _clearCache,
                   ),
+                  _label(onnxText('section_upscale')),
+                  ...imageUpscaleSettingTiles(context, () {
+                    if (mounted) setState(() {});
+                  }),
                   _label(onnxText('settings_note_title')),
                   for (final section in const [
                     ('note_mark_title', 'note_mark'),
@@ -796,7 +814,7 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('${onnxKind(item.kind)} · ${onnxSize(item.size)} · ${onnxLicense(item.license)}'),
-          Text(item.repo),
+          if (!item.license.contains('NC')) Text(item.repo),
           if (started) ...[
             const SizedBox(height: 6),
             LinearProgressIndicator(value: item.size == 0 ? null : (item.done / item.size).clamp(0.0, 1.0)),
@@ -819,7 +837,7 @@ class _OnnxModelsScreenState extends State<OnnxModelsScreen> {
           TextButton(
             onPressed: item.stopping
                 ? null
-                : () => _run(item.running ? 'cancel' : 'download', {'id': item.id}),
+                : () => item.running ? _run('cancel', {'id': item.id}) : _download(item),
             child: Text(onnxText(
               item.stopping
                   ? 'stopping'

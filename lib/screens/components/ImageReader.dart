@@ -1235,6 +1235,7 @@ class _SettingPanelState extends State<_SettingPanel> {
     return ListView(
       padding: const EdgeInsets.all(15),
       children: [
+        ...imageUpscaleTiles(context, setState, reader: true),
         _chooseTile(
           icon: Icons.crop_sharp,
           title: tr("settings.reader_direction.title"),
@@ -1262,7 +1263,6 @@ class _SettingPanelState extends State<_SettingPanel> {
             setState(() {});
           },
         ),
-        ...imageUpscaleTiles(context, setState, reader: true),
         _chooseTile(
           icon: Icons.control_camera_outlined,
           title: tr("settings.full_screen_action.title"),

@@ -301,6 +301,9 @@ ImageProcessEngine get _activeEngine =>
 /// 超分正在用于阅读页。
 bool get imageUpscaleOn => _activeEngine == ImageProcessEngine.upscale && _mode != ImageUpscaleMode.off;
 
+/// 图片加工正在用于阅读页。
+bool get imageOnnxProcessOn => _activeEngine == ImageProcessEngine.onnx;
+
 /// 同时处理的图片数。图片加工一次一张。
 int get imageProcessLimit => imageUpscaleOn ? _threads : 1;
 
@@ -434,7 +437,6 @@ List<Widget> imageUpscaleTiles(
   final color = reader ? Colors.white : null;
   final sub = reader ? Colors.white70 : null;
   return [
-    Divider(color: reader ? Colors.white24 : null),
     ListTile(
       leading: Icon(Icons.auto_fix_high, color: color),
       title: Text(_t('process'), style: TextStyle(color: color)),

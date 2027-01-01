@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:pikapika/src/rust/pica/dto.dart' show ReaderPageRef;
 
 import '../../basic/Method.dart';
+import '../../basic/config/ImageUpscale.dart';
+import '../../basic/config/OnnxModels.dart';
 import 'Images.dart';
 import 'reading_session.dart';
 
@@ -37,7 +39,10 @@ PageLoader readerPageLoader({
         overlay: first.overlay,
       );
     },
-    process: (reading) => method.readerPageProcess(page, reading: reading),
+    process: (reading) async {
+      if (imageOnnxProcessOn) await guardColorizeQuota();
+      return method.readerPageProcess(page, reading: reading);
+    },
     translate: (reading) {
       if (pkzPath != null && pkzInner != null) return method.translatePkzFile(pkzPath, pkzInner, reading: reading);
       if (page.downloadPath.isNotEmpty) return method.translateDownloadImage(page.downloadPath, reading: reading);
