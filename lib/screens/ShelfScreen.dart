@@ -71,7 +71,7 @@ class _ShelfScreenState extends State<ShelfScreen> with RouteAware {
     // so TickerMode stays enabled. Visibility.of tracks the selected tab.
     final visible = Visibility.of(context);
     if (visible && !_visible) {
-      _reloadLoadedTabs();
+      _reloadLiveTabs();
     }
     _visible = visible;
   }
@@ -79,32 +79,18 @@ class _ShelfScreenState extends State<ShelfScreen> with RouteAware {
   @override
   void didPopNext() {
     if (_visible) {
-      _reloadLoadedTabs();
+      _reloadLiveTabs();
     }
   }
 
-  void _reloadTab(int tab) {
-    switch (tab) {
-      case 0:
-        _favouriteKey.currentState?.reload();
-        break;
-      case 1:
-        _downloadKey.currentState?.reload();
-        break;
-      case 2:
-        _viewLogsKey.currentState?.reload();
-        break;
-      case 3:
-        _subscribesKey.currentState?.reload();
-        break;
-    }
-  }
-
-  void _reloadLoadedTabs() {
+  void _reloadLiveTabs() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      for (final tab in _loaded) {
-        _reloadTab(tab);
+      if (_loaded.contains(1)) {
+        _downloadKey.currentState?.reload();
+      }
+      if (_loaded.contains(3)) {
+        _subscribesKey.currentState?.reload();
       }
     });
   }
@@ -126,9 +112,14 @@ class _ShelfScreenState extends State<ShelfScreen> with RouteAware {
       _loaded.add(i);
     });
     if (!alreadyLoaded) return;
+    if (i != 1 && i != 3) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _reloadTab(i);
+      if (i == 1) {
+        _downloadKey.currentState?.reload();
+      } else {
+        _subscribesKey.currentState?.reload();
+      }
     });
   }
 
