@@ -40,7 +40,7 @@ class ComicInfoScreen extends StatefulWidget {
   final bool holdPkz;
 
   const ComicInfoScreen({Key? key, required this.comicId, this.holdPkz = false})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicInfoScreenState();
@@ -61,9 +61,9 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
     return await method
         .comicInfo(widget.comicId, currentIgnoreInfoHistory())
         .then((value) async {
-      subscribedViewed(widget.comicId);
-      return value;
-    });
+          subscribedViewed(widget.comicId);
+          return value;
+        });
   }
 
   Future<List<Ep>> _loadEps() async {
@@ -177,142 +177,148 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
         ];
         return Scaffold(
           body: Stack(
-              children: [
-                Positioned.fill(
-                  top: detailBarCollapsedHeight(context),
-                  child: PikaListView(
-                    controller: _scroll,
-                    children: [
-                ComicInfoCard(
-                  comicSimpleFromInfo(_comicInfo),
-                  linkItem: true,
-                  viewsCount: _comicInfo.viewsCount,
-                  flat: true,
-                  showInteractions: false,
-                ),
-                ComicTagsCard(_comicInfo.tags),
-                ComicDescriptionCard(description: _comicInfo.description),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: softDividerColor(context),
-                        width: 0.6,
-                      ),
-                    ),
+            children: [
+              Positioned.fill(
+                top: detailBarCollapsedHeight(context),
+                child: PikaListView(
+                  controller: _scroll,
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewPaddingOf(context).bottom,
                   ),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    children: [
-                      Text.rich(TextSpan(
-                        children: [
-                          WidgetSpan(
-                            child: GestureDetector(
-                              onTap: () {
-                                if (_comicInfo.creator.id != "") {
-                                  navPushOrReplace(
-                                    context,
-                                    (context) => ComicsScreen(
-                                      creatorId: _comicInfo.creator.id,
-                                      creatorName: _comicInfo.creator.name,
-                                    ),
-                                  );
-                                }
-                              },
-                              onLongPress: () {
-                                confirmCopy(
-                                  context,
-                                  _comicInfo.creator.name,
-                                );
-                              },
-                              child: CcText(
-                                _comicInfo.creator.name,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const TextSpan(
-                            text: "  ",
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          TextSpan(
-                            text:
-                                "( ${formatTimeToDate(_comicInfo.updatedAt)} )",
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
-                      )),
-                      GestureDetector(
-                        onTap: () {
-                          if (_comicInfo.chineseTeam != "") {
-                            navPushOrReplace(
-                              context,
-                              (context) => ComicsScreen(
-                                chineseTeam: _comicInfo.chineseTeam,
-                              ),
-                            );
-                          }
-                        },
-                        onLongPress: () {
-                          confirmCopy(context, _comicInfo.chineseTeam);
-                        },
-                        child: CcText(
-                          _comicInfo.chineseTeam,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey,
+                  children: [
+                    ComicInfoCard(
+                      comicSimpleFromInfo(_comicInfo),
+                      linkItem: true,
+                      viewsCount: _comicInfo.viewsCount,
+                      flat: true,
+                      showInteractions: false,
+                    ),
+                    ComicTagsCard(_comicInfo.tags),
+                    ComicDescriptionCard(description: _comicInfo.description),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: softDividerColor(context),
+                            width: 0.6,
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                TextTabs(
-                  labels: tabLabels,
-                  index: _tabIndex,
-                  onChanged: (val) {
-                    setState(() {
-                      _tabIndex = val;
-                    });
-                  },
-                  equalWidth: true,
-                ),
-                Container(height: 8),
-                _views[_tabIndex],
-                Container(height: 5),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: ExpandingDetailBar(
-                    expanded: _titleExpanded,
-                    title: CcText(_comicInfo.title),
-                    actions: [
-                      ComicDetailActions(
-                        info: comicSimpleFromInfo(_comicInfo),
-                        liked: _comicInfo.isLiked,
-                        favourite: _comicInfo.isFavourite,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                WidgetSpan(
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      if (_comicInfo.creator.id != "") {
+                                        navPushOrReplace(
+                                          context,
+                                          (context) => ComicsScreen(
+                                            creatorId: _comicInfo.creator.id,
+                                            creatorName:
+                                                _comicInfo.creator.name,
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    onLongPress: () {
+                                      confirmCopy(
+                                        context,
+                                        _comicInfo.creator.name,
+                                      );
+                                    },
+                                    child: CcText(
+                                      _comicInfo.creator.name,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.grey,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const TextSpan(
+                                  text: "  ",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text:
+                                      "( ${formatTimeToDate(_comicInfo.updatedAt)} )",
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              if (_comicInfo.chineseTeam != "") {
+                                navPushOrReplace(
+                                  context,
+                                  (context) => ComicsScreen(
+                                    chineseTeam: _comicInfo.chineseTeam,
+                                  ),
+                                );
+                              }
+                            },
+                            onLongPress: () {
+                              confirmCopy(context, _comicInfo.chineseTeam);
+                            },
+                            child: CcText(
+                              _comicInfo.chineseTeam,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      _buildSubscribeAction(_subscribedFuture, _comicInfo),
-                      _buildDownloadAction(_epListFuture, _comicInfo),
-                    ],
-                  ),
+                    ),
+                    TextTabs(
+                      labels: tabLabels,
+                      index: _tabIndex,
+                      onChanged: (val) {
+                        setState(() {
+                          _tabIndex = val;
+                        });
+                      },
+                      equalWidth: true,
+                    ),
+                    Container(height: 8),
+                    _views[_tabIndex],
+                    Container(height: 5),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: ExpandingDetailBar(
+                  expanded: _titleExpanded,
+                  title: CcText(_comicInfo.title),
+                  actions: [
+                    ComicDetailActions(
+                      info: comicSimpleFromInfo(_comicInfo),
+                      liked: _comicInfo.isLiked,
+                      favourite: _comicInfo.isFavourite,
+                    ),
+                    _buildSubscribeAction(_subscribedFuture, _comicInfo),
+                    _buildDownloadAction(_epListFuture, _comicInfo),
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -422,7 +428,11 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                   }
                 } else {
                   _push(
-                      _comicInfo, _epList, _epList.reversed.first.order, null);
+                    _comicInfo,
+                    _epList,
+                    _epList.reversed.first.order,
+                    null,
+                  );
                   return;
                 }
               },
@@ -457,7 +467,12 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
     );
   }
 
-  Future _push(ComicInfo comicInfo, List<Ep> epList, int order, int? rank) async {
+  Future _push(
+    ComicInfo comicInfo,
+    List<Ep> epList,
+    int order,
+    int? rank,
+  ) async {
     if (currentIgnoreInfoHistory()) {
       await method.comicInfo(widget.comicId, false);
     }

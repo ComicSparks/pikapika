@@ -91,7 +91,6 @@ class FavouritePaperScreenState extends State<FavouritePaperScreen> {
       hideSort: widget.embedded,
       sort: widget.embedded ? _sort : null,
       trailing: trailing,
-      pagerBorder: false,
     );
   }
 

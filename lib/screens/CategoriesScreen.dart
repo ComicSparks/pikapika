@@ -278,118 +278,173 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     );
   }
 
+  static const _filterFontSize = 14.0;
+  static const _filterTextStyle = TextStyle(
+    fontSize: _filterFontSize,
+    fontWeight: FontWeight.w400,
+  );
+
   Widget _filterRow(List<String> categories) {
-    final scheme = Theme.of(context).colorScheme;
-    final minCategoryWidth = 22 + 8 + _hanWidth(context, 3);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
-      child: Row(
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: minCategoryWidth,
-              maxWidth: 148,
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                isDense: true,
-                isExpanded: true,
-                icon: const SizedBox.shrink(),
-                iconSize: 0,
-                value: _category ?? '',
-                items: [
-                  DropdownMenuItem(
-                    value: '',
-                    child: _categoryLabel(tr('categories.all')),
-                  ),
-                  for (final name in categories)
-                    DropdownMenuItem(
-                      value: name,
-                      child: _categoryLabel(ccConvert(name)),
-                    ),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    _category = (value == null || value.isEmpty) ? null : value;
-                  });
-                },
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              isDense: true,
-              value: _sort,
-              items: [
-                for (final item in _shortSortItems)
-                  DropdownMenuItem(value: item.$1, child: Text(item.$2)),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked = constraints.maxWidth < 380;
+        final filters = _filterControls(categories, expandCategory: stacked);
+        if (!stacked) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+            child: Row(
+              children: [
+                ...filters,
+                const SizedBox(width: 6),
+                Expanded(child: _searchField()),
               ],
-              onChanged: (value) {
-                if (value == null) return;
-                setState(() => _sort = value);
-              },
             ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+          child: Column(
+            children: [
+              Row(children: filters),
+              const SizedBox(height: 4),
+              _searchField(),
+            ],
           ),
-          IconButton(
-            tooltip: tr('components.common.batch_download'),
-            onPressed: _toggleBatchDownload,
-            icon: Icon(
-              Icons.library_add_check_outlined,
-              color: isPro ? null : Colors.grey,
+        );
+      },
+    );
+  }
+
+  List<Widget> _filterControls(
+    List<String> categories, {
+    required bool expandCategory,
+  }) {
+    final minCategoryWidth = 20 + 4 + _hanWidth(context, 3);
+    final category = ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: minCategoryWidth,
+        maxWidth: expandCategory ? double.infinity : 132,
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          isDense: true,
+          isExpanded: true,
+          icon: const SizedBox.shrink(),
+          iconSize: 0,
+          style: _filterTextStyle.copyWith(
+            color: Theme.of(context).textTheme.bodyMedium?.color,
+          ),
+          value: _category ?? '',
+          items: [
+            DropdownMenuItem(
+              value: '',
+              child: _categoryLabel(tr('categories.all')),
             ),
-          ),
-          Expanded(
-            child: SizedBox(
-              height: 36,
-              child: TextField(
-                controller: _searchController,
-                textInputAction: TextInputAction.search,
-                onSubmitted: _submitSearch,
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: _searchAuthor
-                      ? tr('screen.search_author.search_hint')
-                      : tr('screen.categories.search_hint'),
-                  prefixIcon: IconButton(
-                    tooltip: _searchAuthor
-                        ? tr('screen.search_author.title')
-                        : tr('screen.categories.search_hint'),
-                    icon: Icon(
-                      _searchAuthor ? Icons.person_search : Icons.search,
-                      size: 20,
-                    ),
-                    onPressed: () =>
-                        setState(() => _searchAuthor = !_searchAuthor),
-                  ),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 40,
-                    minHeight: 36,
-                  ),
-                  filled: true,
-                  fillColor: scheme.primary.withValues(alpha: 0.08),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide(
-                      color: scheme.outline.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide(
-                      color: scheme.outline.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: BorderSide(color: scheme.primary),
-                  ),
-                ),
+            for (final name in categories)
+              DropdownMenuItem(
+                value: name,
+                child: _categoryLabel(ccConvert(name)),
               ),
+          ],
+          onChanged: (value) {
+            setState(() {
+              _category = (value == null || value.isEmpty) ? null : value;
+            });
+          },
+        ),
+      ),
+    );
+    return [
+      if (expandCategory) Expanded(child: category) else category,
+      const SizedBox(width: 6),
+      DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          isDense: true,
+          style: _filterTextStyle.copyWith(
+            color: Theme.of(context).textTheme.bodyMedium?.color,
+          ),
+          value: _sort,
+          items: [
+            for (final item in _shortSortItems)
+              DropdownMenuItem(
+                value: item.$1,
+                child: Text(item.$2, style: _filterTextStyle),
+              ),
+          ],
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() => _sort = value);
+          },
+        ),
+      ),
+      IconButton(
+        tooltip: tr('components.common.batch_download'),
+        onPressed: _toggleBatchDownload,
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        icon: Icon(
+          Icons.library_add_check_outlined,
+          size: 20,
+          color: isPro ? null : Colors.grey,
+        ),
+      ),
+    ];
+  }
+
+  Widget _searchField() {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 32,
+      child: TextField(
+        controller: _searchController,
+        textInputAction: TextInputAction.search,
+        onSubmitted: _submitSearch,
+        style: _filterTextStyle,
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: _searchAuthor
+              ? tr('screen.search_author.search_hint')
+              : tr('screen.categories.search_hint'),
+          hintStyle: _filterTextStyle.copyWith(
+            color: Theme.of(context).hintColor,
+          ),
+          prefixIcon: IconButton(
+            tooltip: _searchAuthor
+                ? tr('screen.search_author.title')
+                : tr('screen.categories.search_hint'),
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            icon: Icon(
+              _searchAuthor ? Icons.person_search : Icons.search,
+              size: 18,
+            ),
+            onPressed: () => setState(() => _searchAuthor = !_searchAuthor),
+          ),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 32,
+            minHeight: 32,
+          ),
+          filled: true,
+          fillColor: scheme.primary.withValues(alpha: 0.08),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(
+              color: scheme.outline.withValues(alpha: 0.35),
             ),
           ),
-        ],
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(
+              color: scheme.outline.withValues(alpha: 0.35),
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: scheme.primary),
+          ),
+        ),
       ),
     );
   }
@@ -406,11 +461,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.filter_alt_outlined, size: 18),
-        const SizedBox(width: 6),
+        const Icon(Icons.filter_alt_outlined, size: 16),
+        const SizedBox(width: 4),
         ConstrainedBox(
           constraints: BoxConstraints(minWidth: _hanWidth(context, 3)),
-          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _filterTextStyle,
+          ),
         ),
       ],
     );
@@ -418,7 +478,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   double _hanWidth(BuildContext context, int count) {
     final painter = TextPainter(
-      text: TextSpan(text: '汉' * count, style: const TextStyle(fontSize: 14)),
+      text: TextSpan(
+        text: '汉' * count,
+        style: const TextStyle(fontSize: _filterFontSize),
+      ),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();

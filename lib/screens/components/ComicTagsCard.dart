@@ -33,9 +33,7 @@ class _ComicTagsCardState extends State<ComicTagsCard> {
       if (mounted) {
         defaultToast(
           context,
-          favorite
-              ? tr('tag_favorite.removed')
-              : tr('tag_favorite.added'),
+          favorite ? tr('tag_favorite.removed') : tr('tag_favorite.added'),
         );
       }
     }
@@ -49,10 +47,7 @@ class _ComicTagsCardState extends State<ComicTagsCard> {
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(
-            color: softDividerColor(context),
-            width: 0.6,
-          ),
+          bottom: BorderSide(color: softDividerColor(context), width: 0.6),
         ),
       ),
       child: Wrap(
@@ -64,12 +59,11 @@ class _ComicTagsCardState extends State<ComicTagsCard> {
             onTap: () {
               navPushOrReplace(context, (context) => ComicsScreen(tag: e));
             },
-            onLongPress:
-                tagFavoriteEnable ? () => _onLongPress(e) : null,
+            onLongPress: tagFavoriteEnable ? () => _onLongPress(e) : null,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
+                color: softChipColor(context),
                 borderRadius: BorderRadius.circular(999),
               ),
               child: CcText(

@@ -1,36 +1,30 @@
 import 'package:flutter/material.dart';
 
+const _pagerTextStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w400);
+
 class PagerCapsule extends StatelessWidget {
   final int page;
   final int pages;
-  final bool quiet;
   final VoidCallback? onPrev;
   final VoidCallback? onNext;
   final VoidCallback? onJump;
   final EdgeInsetsGeometry margin;
-  final bool showBorder;
 
   const PagerCapsule({
     super.key,
     required this.page,
     required this.pages,
-    this.quiet = false,
     this.onPrev,
     this.onNext,
     this.onJump,
-    this.margin = const EdgeInsets.fromLTRB(14, 8, 14, 8),
-    this.showBorder = true,
+    this.margin = const EdgeInsets.fromLTRB(14, 4, 14, 4),
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final textColor = quiet
-        ? theme.textTheme.bodySmall?.color
-        : theme.textTheme.bodyMedium?.color;
-    final mute = (theme.textTheme.bodyMedium?.color ?? Colors.grey).withOpacity(
-      .35,
-    );
+    final textColor = theme.textTheme.bodyMedium?.color;
+    final mute = (textColor ?? Colors.grey).withValues(alpha: .35);
     Widget side(String text, bool enabled, VoidCallback? onTap) {
       return Expanded(
         child: GestureDetector(
@@ -39,9 +33,7 @@ class PagerCapsule extends StatelessWidget {
           child: Center(
             child: Text(
               text,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: quiet ? FontWeight.w500 : FontWeight.w600,
+              style: _pagerTextStyle.copyWith(
                 color: enabled ? textColor : mute,
               ),
             ),
@@ -51,25 +43,11 @@ class PagerCapsule extends StatelessWidget {
     }
 
     return Container(
-      height: 42,
+      height: 32,
       margin: margin,
       decoration: BoxDecoration(
-        color: quiet ? Colors.transparent : theme.cardColor,
-        borderRadius: BorderRadius.circular(999),
-        border: showBorder
-            ? Border.all(
-                color: theme.dividerColor.withValues(alpha: quiet ? .22 : .4),
-              )
-            : null,
-        boxShadow: quiet
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withOpacity(.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -78,36 +56,51 @@ class PagerCapsule extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: onJump,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 72),
+              constraints: const BoxConstraints(minWidth: 64),
               child: Center(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '$page',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: quiet ? FontWeight.w600 : FontWeight.w700,
-                          color: quiet
-                              ? theme.textTheme.bodySmall?.color
-                              : theme.colorScheme.primary,
-                        ),
-                      ),
-                      TextSpan(
-                        text: ' / $pages',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: theme.textTheme.bodySmall?.color,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: Text(
+                  '$page / $pages',
+                  style: _pagerTextStyle.copyWith(color: textColor),
                 ),
               ),
             ),
           ),
           side('下一页 ›', page < pages, onNext),
         ],
+      ),
+    );
+  }
+}
+
+class StreamPagerCapsule extends StatelessWidget {
+  final String text;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry margin;
+
+  const StreamPagerCapsule({
+    super.key,
+    required this.text,
+    this.onTap,
+    this.margin = const EdgeInsets.fromLTRB(14, 4, 14, 4),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textColor = theme.textTheme.bodyMedium?.color;
+    return Container(
+      height: 32,
+      margin: margin,
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Center(
+          child: Text(text, style: _pagerTextStyle.copyWith(color: textColor)),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:pikapika/i18.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_styled_toast/flutter_styled_toast.dart';
 import 'package:pikapika/basic/config/Version.dart';
 import 'package:pikapika/basic/config/WillPopNotice.dart';
@@ -76,10 +77,7 @@ class _AppScreenState extends State<AppScreen> {
   Widget build(BuildContext context) {
     final body = floatingTabShell(
       context: context,
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _widgetOptions,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: _widgetOptions),
       index: _selectedIndex,
       onChanged: _onItemTapped,
       items: [
@@ -112,31 +110,33 @@ class _AppScreenState extends State<AppScreen> {
   int _noticeTime = 0;
 
   Widget willPop(Scaffold body) {
-    return WillPopScope(
-      child: body,
-      onWillPop: () async {
-        if (willPopNotice()) {
-          final now = DateTime.now().millisecondsSinceEpoch;
-          if (_noticeTime + 3000 > now) {
-            return true;
-          } else {
-            _noticeTime = now;
-            showToast(
-              tr("screen.app.will_pop_notice"),
-              context: context,
-              position: StyledToastPosition.center,
-              animation: StyledToastAnimation.scale,
-              reverseAnimation: StyledToastAnimation.fade,
-              duration: const Duration(seconds: 3),
-              animDuration: const Duration(milliseconds: 300),
-              curve: Curves.elasticOut,
-              reverseCurve: Curves.linear,
-            );
-            return false;
-          }
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!willPopNotice()) {
+          SystemNavigator.pop();
+          return;
         }
-        return true;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (_noticeTime + 3000 > now) {
+          SystemNavigator.pop();
+          return;
+        }
+        _noticeTime = now;
+        showToast(
+          tr("screen.app.will_pop_notice"),
+          context: context,
+          position: StyledToastPosition.center,
+          animation: StyledToastAnimation.scale,
+          reverseAnimation: StyledToastAnimation.fade,
+          duration: const Duration(seconds: 3),
+          animDuration: const Duration(milliseconds: 300),
+          curve: Curves.elasticOut,
+          reverseCurve: Curves.linear,
+        );
       },
+      child: body,
     );
   }
 }

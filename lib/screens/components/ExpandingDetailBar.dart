@@ -25,13 +25,15 @@ class ExpandingDetailBar extends StatelessWidget {
         Material(
           color: bg,
           child: Padding(
-            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+            padding: EdgeInsets.only(top: detailTopInset(context)),
             child: SizedBox(
               height: 52,
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: Icon(Icons.arrow_back, color: fg),
                   ),
@@ -78,10 +80,7 @@ class ExpandingDetailBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Container(
-                    height: 0.6,
-                    color: scheme.outlineVariant,
-                  ),
+                  Container(height: 0.6, color: scheme.outlineVariant),
                 ],
               ),
             ),
@@ -94,5 +93,13 @@ class ExpandingDetailBar extends StatelessWidget {
 
 const double detailTitleRevealOffset = 72;
 
+double detailTopInset(BuildContext context) {
+  final media = MediaQuery.of(context);
+  final top = media.viewPadding.top > media.padding.top
+      ? media.viewPadding.top
+      : media.padding.top;
+  return top;
+}
+
 double detailBarCollapsedHeight(BuildContext context) =>
-    MediaQuery.paddingOf(context).top + 52;
+    detailTopInset(context) + 52;

@@ -33,7 +33,7 @@ Future<void> initListLayout() async {
   });
   currentLayout = _listLayoutFromString(await method.loadProperty(
     _propertyName,
-    ListLayout.INFO_CARD.toString(),
+    ListLayout.ONLY_IMAGE.toString(),
   ));
 }
 
@@ -43,7 +43,7 @@ ListLayout _listLayoutFromString(String layoutString) {
       return value;
     }
   }
-  return ListLayout.INFO_CARD;
+  return ListLayout.ONLY_IMAGE;
 }
 
 void _chooseListLayout(BuildContext context) async {

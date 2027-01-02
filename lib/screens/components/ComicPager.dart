@@ -44,7 +44,6 @@ class ComicPager extends StatefulWidget {
   final bool hideSort;
   final String? sort;
   final List<Widget>? trailing;
-  final bool pagerBorder;
 
   const ComicPager({
     required this.fetchPage,
@@ -56,7 +55,6 @@ class ComicPager extends StatefulWidget {
     this.hideSort = false,
     this.sort,
     this.trailing,
-    this.pagerBorder = true,
   }) : super(key: key);
 
   @override
@@ -96,7 +94,6 @@ class _ComicPagerState extends State<ComicPager> {
           hideSort: widget.hideSort,
           sort: widget.sort,
           trailing: widget.trailing,
-          pagerBorder: widget.pagerBorder,
         );
       case PagerAction.STREAM:
         return StreamComicPager(
@@ -122,7 +119,6 @@ class ControllerComicPager extends StatefulWidget {
   final bool hideSort;
   final String? sort;
   final List<Widget>? trailing;
-  final bool pagerBorder;
 
   const ControllerComicPager({
     Key? key,
@@ -133,7 +129,6 @@ class ControllerComicPager extends StatefulWidget {
     this.hideSort = false,
     this.sort,
     this.trailing,
-    this.pagerBorder = true,
   }) : super(key: key);
 
   @override
@@ -251,11 +246,9 @@ class _ControllerComicPagerState extends State<ControllerComicPager> {
     final pager = PagerCapsule(
       page: comicsPage.page,
       pages: comicsPage.pages,
-      quiet: true,
-      showBorder: widget.pagerBorder,
       margin: widget.trailing == null
-          ? const EdgeInsets.fromLTRB(14, 8, 14, 8)
-          : const EdgeInsets.fromLTRB(10, 2, 4, 2),
+          ? const EdgeInsets.fromLTRB(14, 4, 14, 4)
+          : const EdgeInsets.fromLTRB(10, 4, 4, 4),
       onPrev: () {
         if (comicsPage.page > 1) {
           _currentPage = comicsPage.page - 1;
@@ -269,7 +262,7 @@ class _ControllerComicPagerState extends State<ControllerComicPager> {
       return pager;
     }
     return SizedBox(
-      height: 44,
+      height: 40,
       child: Row(
         children: [
           Expanded(child: pager),
@@ -503,18 +496,24 @@ class _StreamComicPagerState extends State<StreamComicPager> {
     );
   }
 
-  Widget _streamPagerLabel() {
-    return InkWell(
+  Widget _streamPagerLabel({EdgeInsetsGeometry? margin}) {
+    return StreamPagerCapsule(
+      text: '已经加载 ${_currentPage - 1} / $_maxPage 页',
       onTap: _jumpPage,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Text("已经加载 ${_currentPage - 1} / $_maxPage 页"),
-      ),
+      margin: margin ?? const EdgeInsets.fromLTRB(14, 4, 14, 4),
     );
   }
 
   Widget _buildPagerBar(BuildContext context) {
     final trailing = widget.trailing;
+    final pager = _streamPagerLabel(
+      margin: trailing == null
+          ? const EdgeInsets.fromLTRB(14, 4, 14, 4)
+          : const EdgeInsets.fromLTRB(10, 4, 4, 4),
+    );
+    if (widget.hideSort && trailing == null) {
+      return pager;
+    }
     return SizedBox(
       height: 40,
       child: Row(
@@ -535,14 +534,7 @@ class _StreamComicPagerState extends State<StreamComicPager> {
                 },
               ),
             ),
-          Expanded(
-            child: Align(
-              alignment: trailing == null
-                  ? Alignment.center
-                  : Alignment.centerLeft,
-              child: _streamPagerLabel(),
-            ),
-          ),
+          Expanded(child: pager),
           if (trailing != null) ...trailing,
         ],
       ),

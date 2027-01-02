@@ -47,7 +47,9 @@ class TextTabs extends StatelessWidget {
       left += widths[i] + gap;
     }
     final barLeft =
-        left + (widths.isEmpty ? 0 : widths[index.clamp(0, widths.length - 1)]) / 2 - 9;
+        left +
+        (widths.isEmpty ? 0 : widths[index.clamp(0, widths.length - 1)]) / 2 -
+        9;
     final selected = selectedColor ?? scheme.onSurface;
     final unselected = unselectedColor ?? scheme.onSurfaceVariant;
     final indicator = indicatorColor ?? scheme.primary;
@@ -65,7 +67,9 @@ class TextTabs extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(i),
                   child: Padding(
-                    padding: EdgeInsets.only(right: i == labels.length - 1 ? 0 : gap),
+                    padding: EdgeInsets.only(
+                      right: i == labels.length - 1 ? 0 : gap,
+                    ),
                     child: AnimatedDefaultTextStyle(
                       duration: const Duration(milliseconds: 180),
                       style: style.copyWith(
@@ -100,8 +104,10 @@ class TextTabs extends StatelessWidget {
         builder: (context, constraints) {
           final width = constraints.maxWidth;
           final slot = labels.isEmpty ? 0.0 : width / labels.length;
-          final selectedIndex =
-              index.clamp(0, labels.isEmpty ? 0 : labels.length - 1);
+          final selectedIndex = index.clamp(
+            0,
+            labels.isEmpty ? 0 : labels.length - 1,
+          );
           return SizedBox(
             width: width,
             child: Stack(
@@ -158,10 +164,7 @@ class TextTabs extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: scrollable
-          ? SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: tabs,
-            )
+          ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: tabs)
           : Align(alignment: Alignment.centerLeft, child: tabs),
     );
   }
@@ -169,6 +172,21 @@ class TextTabs extends StatelessWidget {
 
 Color softDividerColor(BuildContext context) {
   return Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
+}
+
+/// Material 2 主题里 surfaceContainerHighest 会回落到 surface，标签底色会看不见。
+Color softChipColor(BuildContext context) {
+  final theme = Theme.of(context);
+  final scheme = theme.colorScheme;
+  final highest = scheme.surfaceContainerHighest;
+  if (highest != scheme.surface && highest != theme.scaffoldBackgroundColor) {
+    return highest;
+  }
+  final alpha = theme.brightness == Brightness.dark ? 0.16 : 0.08;
+  return Color.alphaBlend(
+    scheme.onSurface.withValues(alpha: alpha),
+    theme.scaffoldBackgroundColor,
+  );
 }
 
 Widget softDivider(BuildContext context, {double indent = 16}) {
